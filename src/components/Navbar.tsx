@@ -97,7 +97,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           ref={menuRef}
           className="sticky top-0 z-40 border-b border-[#81B0B2]/30 bg-white/95 backdrop-blur-md"
         >
-          <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-2.5 px-4 lg:h-[68px] lg:gap-4 lg:px-6">
+          <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4 lg:h-[68px] lg:gap-4 lg:px-6">
             {/* Logo */}
             <button
               type="button"
@@ -108,14 +108,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
 
             {/* Search */}
-            <form onSubmit={handleSearchSubmit} className="relative min-w-[140px] flex-1 max-w-xs">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#81B0B2]" />
+            <form onSubmit={handleSearchSubmit} className="relative min-w-0 flex-1 max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#81B0B2]" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm kiếm"
-                className="w-full rounded-full border border-[#81B0B2]/50 bg-[#FAFAF7] py-2 pl-10 pr-4 text-sm text-[#132A2E] placeholder:text-[#496267]/75 transition-colors focus:border-[#00738C] focus:bg-white focus:outline-none"
+                className="w-full min-w-0 rounded-full border border-[#81B0B2]/50 bg-[#FAFAF7] py-1.5 pl-9 pr-3 text-sm text-[#132A2E] placeholder:text-[#496267]/75 transition-colors focus:border-[#00738C] focus:bg-white focus:outline-none sm:py-2 sm:pl-10 sm:pr-4"
               />
             </form>
 
@@ -148,9 +148,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             </nav>
 
             {/* Right Controls: Role dropdown + Theme icon + Cart + Bell + Single Account/Auth icon */}
-            <div className="flex shrink-0 items-center gap-1.5">
-              {/* Compact Role Switcher Dropdown */}
-              <div className="relative">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+              {/* Compact Role Switcher Dropdown (desktop/tablet; also in Account menu on mobile) */}
+              <div className="relative hidden sm:block">
                 <button
                   type="button"
                   onClick={() => {
@@ -287,6 +287,35 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <Store className="h-4 w-4" />
                       Đăng ký khởi nghiệp (0đ)
                     </button>
+                    {/* Mobile Role Switcher inside Account Menu */}
+                    <div className="mt-1 border-t border-[#EFF2D8] pt-1.5 sm:hidden">
+                      <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#496267]">
+                        Chuyển chế độ
+                      </p>
+                      {(
+                        [
+                          { id: 'buyer', label: 'Người mua' },
+                          { id: 'seller', label: 'Kênh Người bán' },
+                          { id: 'admin', label: 'Quản trị Admin' },
+                        ] as { id: UserRole; label: string }[]
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setRole(opt.id);
+                            setAccountMenuOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-left text-xs font-semibold ${
+                            role === opt.id
+                              ? 'bg-[#00738C] text-white'
+                              : 'text-[#132A2E] hover:bg-[#EFF2D8]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
