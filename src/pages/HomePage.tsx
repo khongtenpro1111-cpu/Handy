@@ -57,8 +57,9 @@ export const HomePage: React.FC<HomePageProps> = ({
               Khởi nghiệp xanh &amp; Chế tác thủ công độc bản • SDG 8 &amp; 12
             </div>
 
-            <h1 className="font-display text-3xl font-extrabold leading-[1.14] tracking-tight text-[#132A2E] sm:text-4xl lg:text-5xl">
-              <span className="text-[#00738C]">HANDY</span> — Nền tảng kỹ thuật số dành cho người mới khởi nghiệp
+            <h1 className="font-display text-2xl font-extrabold leading-[1.2] tracking-tight text-[#132A2E] sm:text-3xl lg:text-[38px]">
+              <span className="text-[#00738C]">Handy</span> – Nền tảng kỹ thuật số hỗ trợ cá nhân
+              khởi nghiệp và thương mại hóa sản phẩm thủ công
             </h1>
 
             <p className="max-w-xl text-sm leading-relaxed text-[#496267] sm:text-base">
