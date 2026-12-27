@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: handy-platform
+    name: handy
     runtime: static
     buildCommand: npm install && npm run build
     staticPublishPath: ./dist
