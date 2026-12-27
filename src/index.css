@@ -22,12 +22,15 @@
 html {
   scroll-behavior: smooth;
   font-family: var(--font-sans);
+  overflow-x: clip;
+  max-width: 100vw;
 }
 
 body {
   background-color: #FAFAF7;
   color: #132A2E;
-  overflow-x: hidden;
+  overflow-x: clip;
+  max-width: 100vw;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
