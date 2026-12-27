@@ -1,0 +1,725 @@
+import React, { useState } from 'react';
+import {
+  AlertOctagon,
+  BadgeCheck,
+  BarChart3,
+  CheckCircle2,
+  Download,
+  LayoutDashboard,
+  Leaf,
+  Menu,
+  Package,
+  Scale,
+  Settings,
+  ShieldAlert,
+  Wallet,
+  X,
+} from 'lucide-react';
+import {
+  DisputeTicket,
+  EsgAuditItem,
+  FragileClaim,
+  KycApplication,
+  Order,
+  Product,
+} from '../types';
+import { formatVND } from '../data/mockData';
+import { BrandLogo } from '../components/BrandLogo';
+
+interface AdminPortalPageProps {
+  products: Product[];
+  orders: Order[];
+  kycList: KycApplication[];
+  claims: FragileClaim[];
+  esgAudits: EsgAuditItem[];
+  disputes: DisputeTicket[];
+  onUpdateKyc: (id: string, status: KycApplication['status']) => void;
+  onUpdateClaim: (id: string, status: FragileClaim['status']) => void;
+  onUpdateEsg: (id: string, status: EsgAuditItem['status']) => void;
+  onResolveDispute: (id: string, status: DisputeTicket['status']) => void;
+  onReleaseEscrow: (orderId: string) => void;
+}
+
+type AdminSection =
+  | 'dashboard'
+  | 'kyc'
+  | 'products'
+  | 'escrow'
+  | 'claims'
+  | 'esg'
+  | 'disputes'
+  | 'reports'
+  | 'settings';
+
+export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
+  products,
+  orders,
+  kycList,
+  claims,
+  esgAudits,
+  disputes,
+  onUpdateKyc,
+  onUpdateClaim,
+  onUpdateEsg,
+  onResolveDispute,
+  onReleaseEscrow,
+}) => {
+  const [section, setSection] = useState<AdminSection>('dashboard');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [platformFee, setPlatformFee] = useState(4);
+  const [insuranceFee, setInsuranceFee] = useState(35000);
+  const [exportMsg, setExportMsg] = useState('');
+
+  const pendingKyc = kycList.filter((k) => k.status === 'pending').length;
+  const pendingClaims = claims.filter((c) => c.status === 'pending').length;
+  const totalEscrow = orders.reduce((s, o) => s + o.escrowHeldAmount, 0) + 186400000;
+  const totalGmv = orders.reduce((s, o) => s + o.totalAmount, 0) + 842500000;
+
+  const MENU_ITEMS: { id: AdminSection; label: string; icon: React.ElementType; badge?: number }[] =
+    [
+      { id: 'dashboard', label: '1. Tổng quan hệ thống', icon: LayoutDashboard },
+      { id: 'kyc', label: '2. Duyệt Nghệ nhân (KYC)', icon: BadgeCheck, badge: pendingKyc },
+      { id: 'products', label: '3. Quản lý Sản phẩm & Custom', icon: Package },
+      { id: 'escrow', label: '4. Quản lý Quỹ Escrow', icon: Wallet },
+      { id: 'claims', label: '5. Bảo hiểm Vỡ hỏng', icon: ShieldAlert, badge: pendingClaims },
+      { id: 'esg', label: '6. Kiểm duyệt Nhãn Xanh', icon: Leaf },
+      { id: 'disputes', label: '7. Xử lý Tranh chấp', icon: Scale },
+      { id: 'reports', label: '8. Báo cáo & Doanh thu', icon: BarChart3 },
+      { id: 'settings', label: '9. Cấu hình & Phân quyền', icon: Settings },
+    ];
+
+  const handleExportCsv = () => {
+    const rows = [
+      ['MaDon', 'KhachHang', 'NgheNhan', 'TongTien', 'EscrowDangGiu', 'TrangThai'].join(','),
+      ...orders.map((o) =>
+        [o.id, o.buyerName, o.artisanName, o.totalAmount, o.escrowHeldAmount, o.status].join(',')
+      ),
+    ].join('\n');
+    const blob = new Blob([rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'handy-admin-report.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    setExportMsg('Đã xuất báo cáo doanh thu & đối soát Escrow (handy-admin-report.csv).');
+  };
+
+  const SidebarContent = () => (
+    <div className="flex h-full flex-col bg-[#1E293B] text-slate-200">
+      <div className="flex items-center justify-between border-b border-slate-700/80 px-5 py-4">
+        <BrandLogo subtitle="Cổng Quản Trị Admin" inverted />
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(false)}
+          className="rounded-lg p-1 text-slate-300 lg:hidden"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        {MENU_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = section === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setSection(item.id);
+                setMobileMenuOpen(false);
+              }}
+              className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
+                active
+                  ? 'bg-[#00738C] text-white'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Icon className="h-4 w-4 shrink-0" />
+                {item.label}
+              </span>
+              {item.badge !== undefined && item.badge > 0 && (
+                <span className="tabular-nums rounded-full bg-[#D6EAD4] px-2 py-0.5 text-[10px] font-extrabold text-[#132A2E]">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+      <div className="border-t border-slate-700/80 p-4 text-[11px] text-slate-400">
+        <p className="font-semibold text-[#D6EAD4]">Hệ thống: Bình thường</p>
+        <p className="mt-0.5">Giám sát Escrow &amp; SDG 8/12 thời gian thực</p>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen bg-[#FAFAF7]">
+      {/* Desktop Fixed Sidebar 250px (#1E293B per PDF page 6) */}
+      <aside className="hidden w-[250px] shrink-0 lg:block">
+        <div className="sticky top-0 h-screen">
+          <SidebarContent />
+        </div>
+      </aside>
+
+      {/* Mobile Hamburger Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 flex bg-black/50 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div className="w-[260px]" onClick={(e) => e.stopPropagation()}>
+            <SidebarContent />
+          </div>
+        </div>
+      )}
+
+      {/* Main Right Workspace */}
+      <div className="flex-1 overflow-x-hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#81B0B2]/35 bg-white px-4 py-3.5 lg:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="rounded-lg border border-[#81B0B2]/50 p-2 text-[#132A2E] lg:hidden"
+              aria-label="Mở menu quản trị"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div>
+              <h1 className="font-display text-base font-extrabold text-[#132A2E] sm:text-lg">
+                {MENU_ITEMS.find((m) => m.id === section)?.label}
+              </h1>
+              <p className="text-[11px] text-[#496267]">
+                Trạng thái sàn: <span className="font-bold text-[#00738C]">Bình thường</span> •
+                Đối soát Escrow tự động
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#00738C] px-3.5 py-2 text-xs font-bold text-[#00738C] hover:bg-[#EFF2D8]"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Xuất CSV
+          </button>
+        </header>
+
+        <main className="space-y-6 p-4 lg:p-6">
+          {exportMsg && (
+            <div className="rounded-xl bg-[#D6EAD4] px-4 py-2.5 text-xs font-semibold text-[#132A2E]">
+              {exportMsg}
+            </div>
+          )}
+
+          {/* 1. DASHBOARD */}
+          {section === 'dashboard' && (
+            <>
+              <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+                <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-4">
+                  <p className="text-xs text-[#496267]">Tổng doanh số (GMV)</p>
+                  <p className="tabular-nums mt-1 font-display text-xl font-extrabold text-[#00738C]">
+                    {formatVND(totalGmv)}
+                  </p>
+                  <p className="mt-1 text-[11px] font-semibold text-[#97A675]">
+                    +24,2% tăng trưởng quý
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-4">
+                  <p className="text-xs text-[#496267]">Tổng nghệ nhân</p>
+                  <p className="tabular-nums mt-1 font-display text-xl font-extrabold text-[#132A2E]">
+                    677 xưởng
+                  </p>
+                  <p className="mt-1 text-[11px] font-semibold text-[#00738C]">
+                    {pendingKyc} hồ sơ chờ duyệt KYC
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-[#81B0B2]/35 bg-[#EFF2D8] p-4">
+                  <p className="text-xs text-[#496267]">Tổng quỹ tạm giữ Escrow</p>
+                  <p className="tabular-nums mt-1 font-display text-xl font-extrabold text-[#00738C]">
+                    {formatVND(totalEscrow)}
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#496267]">An toàn 100% tách biệt dòng tiền</p>
+                </div>
+                <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-4">
+                  <p className="text-xs text-[#496267]">Bảo hiểm vỡ hỏng chờ xử lý</p>
+                  <p className="tabular-nums mt-1 font-display text-xl font-extrabold text-[#C2410C]">
+                    {pendingClaims} ca
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#496267]">Tỷ lệ vỡ hỏng toàn sàn: 0,42%</p>
+                </div>
+              </div>
+
+              {/* Charts + Impact KPIs */}
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5 lg:col-span-7">
+                  <h2 className="font-display text-sm font-extrabold text-[#132A2E]">
+                    Tăng trưởng Giao dịch &amp; Đơn Custom theo tháng
+                  </h2>
+                  <div className="mt-5 flex h-44 items-end justify-between gap-3">
+                    {[
+                      { m: 'T7', total: 420, custom: 185 },
+                      { m: 'T8', total: 560, custom: 260 },
+                      { m: 'T9', total: 690, custom: 340 },
+                      { m: 'T10', total: 840, custom: 430 },
+                      { m: 'T11', total: 980, custom: 520 },
+                      { m: 'T12', total: 1140, custom: 640 },
+                    ].map((b) => (
+                      <div key={b.m} className="flex flex-1 flex-col items-center gap-1">
+                        <span className="tabular-nums text-[10px] font-bold text-[#00738C]">
+                          {b.total}
+                        </span>
+                        <div className="flex w-full max-w-[38px] flex-col justify-end overflow-hidden rounded-t-lg bg-[#D6EAD4]">
+                          <div
+                            className="w-full bg-[#81B0B2]"
+                            style={{ height: `${((b.total - b.custom) / 1200) * 130}px` }}
+                          />
+                          <div
+                            className="w-full bg-[#00738C]"
+                            style={{ height: `${(b.custom / 1200) * 130}px` }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-semibold text-[#496267]">{b.m}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-3 flex items-center gap-4 text-[11px] text-[#496267]">
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-xs bg-[#00738C]" /> Đơn đặt làm Custom
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-xs bg-[#81B0B2]" /> Hàng thủ công có sẵn
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-4 rounded-2xl border border-[#81B0B2]/35 bg-[#EFF2D8] p-5 lg:col-span-5">
+                  <h2 className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[#132A2E]">
+                    <Leaf className="h-4 w-4 text-[#97A675]" />
+                    Impact KPI — ESG / SDGs
+                  </h2>
+                  <div className="space-y-3 text-xs">
+                    <div className="rounded-xl bg-white p-3.5">
+                      <div className="flex justify-between font-bold text-[#132A2E]">
+                        <span>SDG 12 — Bao bì sinh học (giấy/rơm)</span>
+                        <span className="tabular-nums text-[#00738C]">92,6%</span>
+                      </div>
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EFF2D8]">
+                        <div className="h-full w-[92.6%] rounded-full bg-[#97A675]" />
+                      </div>
+                    </div>
+                    <div className="rounded-xl bg-white p-3.5">
+                      <div className="flex justify-between font-bold text-[#132A2E]">
+                        <span>SDG 8 — Việc làm nghệ nhân &amp; khởi nghiệp mới</span>
+                        <span className="tabular-nums text-[#00738C]">1.280+ cá nhân</span>
+                      </div>
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EFF2D8]">
+                        <div className="h-full w-[85%] rounded-full bg-[#00738C]" />
+                      </div>
+                    </div>
+                    <div className="rounded-xl bg-white p-3.5">
+                      <div className="flex justify-between font-bold text-[#132A2E]">
+                        <span>Tiến độ điểm hòa vốn (1.200 đơn/tháng)</span>
+                        <span className="tabular-nums text-[#00738C]">1.140 / 1.200 (95%)</span>
+                      </div>
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EFF2D8]">
+                        <div className="h-full w-[95%] rounded-full bg-[#00738C]" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* 2. KYC ARTISAN APPROVAL */}
+          {section === 'kyc' && (
+            <div className="space-y-3">
+              {kycList.map((k) => (
+                <div
+                  key={k.id}
+                  className="flex flex-col justify-between gap-4 rounded-2xl border border-[#81B0B2]/35 bg-white p-5 sm:flex-row sm:items-center"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-extrabold text-[#00738C]">{k.id}</span>
+                      <h3 className="text-sm font-bold text-[#132A2E]">
+                        {k.studioName} — {k.applicantName}
+                      </h3>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          k.status === 'approved'
+                            ? 'bg-[#D6EAD4] text-[#132A2E]'
+                            : k.status === 'rejected'
+                              ? 'bg-[#FEE2E2] text-[#991B1B]'
+                              : 'bg-[#EFF2D8] text-[#00738C]'
+                        }`}
+                      >
+                        {k.status === 'approved'
+                          ? 'Đã xác thực'
+                          : k.status === 'rejected'
+                            ? 'Từ chối'
+                            : 'Chờ duyệt KYC'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#496267]">
+                      {k.craft} • {k.location} • {k.sampleCount} tác phẩm mẫu • {k.documentNote}
+                    </p>
+                    <p className="text-xs font-medium text-[#00738C]">Cam kết Xanh: {k.esgPledge}</p>
+                  </div>
+
+                  {k.status === 'pending' && (
+                    <div className="flex shrink-0 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onUpdateKyc(k.id, 'approved')}
+                        className="rounded-full bg-[#00738C] px-4 py-2 text-xs font-bold text-white"
+                      >
+                        Duyệt Verified Artisan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onUpdateKyc(k.id, 'rejected')}
+                        className="rounded-full border border-[#81B0B2] px-4 py-2 text-xs font-bold text-[#496267]"
+                      >
+                        Từ chối
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* 3. PRODUCTS MODERATION */}
+          {section === 'products' && (
+            <div className="overflow-hidden rounded-2xl border border-[#81B0B2]/35 bg-white">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#EFF2D8] text-[#132A2E]">
+                    <tr>
+                      <th className="px-4 py-3 font-bold">Tác phẩm</th>
+                      <th className="px-4 py-3 font-bold">Danh mục</th>
+                      <th className="px-4 py-3 font-bold">Giá bán</th>
+                      <th className="px-4 py-3 font-bold">Custom / ESG</th>
+                      <th className="px-4 py-3 font-bold">Kiểm duyệt bản quyền</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFF2D8]">
+                    {products.map((p) => (
+                      <tr key={p.id}>
+                        <td className="px-4 py-3 font-bold text-[#132A2E]">{p.name}</td>
+                        <td className="px-4 py-3 text-[#496267]">{p.categoryLabel}</td>
+                        <td className="tabular-nums px-4 py-3 font-bold text-[#00738C]">
+                          {formatVND(p.price)}
+                        </td>
+                        <td className="px-4 py-3">
+                          {p.acceptsCustom ? 'Custom • ' : ''}
+                          {p.esgLabels.length > 0 ? 'Nhãn Xanh' : 'Tiêu chuẩn'}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#D6EAD4] px-2.5 py-0.5 text-[10px] font-bold text-[#132A2E]">
+                            <CheckCircle2 className="h-3 w-3 text-[#00738C]" />
+                            Đạt chuẩn thủ công
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* 4. ESCROW FUND MANAGEMENT */}
+          {section === 'escrow' && (
+            <div className="overflow-hidden rounded-2xl border border-[#81B0B2]/35 bg-white">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#EFF2D8] text-[#132A2E]">
+                    <tr>
+                      <th className="px-4 py-3 font-bold">Mã đơn</th>
+                      <th className="px-4 py-3 font-bold">Nghệ nhân</th>
+                      <th className="px-4 py-3 font-bold">Tiền đang giữ Escrow</th>
+                      <th className="px-4 py-3 font-bold">Đếm ngược 48h</th>
+                      <th className="px-4 py-3 font-bold">Hành động</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFF2D8]">
+                    {orders.map((o) => (
+                      <tr key={o.id}>
+                        <td className="px-4 py-3 font-bold text-[#00738C]">{o.id}</td>
+                        <td className="px-4 py-3 text-[#132A2E]">{o.artisanName}</td>
+                        <td className="tabular-nums px-4 py-3 font-extrabold text-[#132A2E]">
+                          {formatVND(o.escrowHeldAmount)}
+                        </td>
+                        <td className="px-4 py-3 text-[#496267]">
+                          {o.escrowCountdownHours ? `Còn ${o.escrowCountdownHours} giờ` : '—'}
+                        </td>
+                        <td className="px-4 py-3">
+                          {o.escrowHeldAmount > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => onReleaseEscrow(o.id)}
+                              className="rounded-full bg-[#00738C] px-3 py-1.5 text-[11px] font-bold text-white"
+                            >
+                              Giải ngân thủ công
+                            </button>
+                          ) : (
+                            <span className="font-semibold text-[#97A675]">Đã giải ngân</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* 5. FRAGILE CLAIMS */}
+          {section === 'claims' && (
+            <div className="space-y-4">
+              {claims.map((c) => (
+                <div
+                  key={c.id}
+                  className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-extrabold text-[#00738C]">
+                        {c.id} • Đơn {c.orderId}
+                      </span>
+                      <h3 className="text-sm font-bold text-[#132A2E]">
+                        {c.productName} ({c.artisanName} → {c.buyerName})
+                      </h3>
+                    </div>
+                    <span className="tabular-nums rounded-full bg-[#EFF2D8] px-3 py-1 text-xs font-extrabold text-[#00738C]">
+                      Đền bù 100%: {formatVND(c.claimAmount)}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs text-[#132A2E]">Lý do: {c.reason}</p>
+                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div className="rounded-xl bg-[#FAFAF7] p-3 text-xs">
+                      <p className="font-bold text-[#132A2E]">Bằng chứng khách hàng</p>
+                      <p className="mt-0.5 text-[#496267]">{c.buyerEvidence}</p>
+                    </div>
+                    <div className="rounded-xl bg-[#FAFAF7] p-3 text-xs">
+                      <p className="font-bold text-[#132A2E]">Video đóng gói 3 lớp của xưởng</p>
+                      <p className="mt-0.5 text-[#496267]">{c.sellerPackingVideo}</p>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+                    {c.status === 'pending' ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onUpdateClaim(c.id, 'approved_refund')}
+                          className="rounded-full bg-[#00738C] px-4 py-2 text-xs font-bold text-white"
+                        >
+                          Duyệt chi trả bảo hiểm 100%
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onUpdateClaim(c.id, 'remake_assigned')}
+                          className="rounded-full border border-[#00738C] px-4 py-2 text-xs font-bold text-[#00738C]"
+                        >
+                          Điều phối làm lại sản phẩm mới
+                        </button>
+                      </>
+                    ) : (
+                      <span className="rounded-full bg-[#D6EAD4] px-3 py-1 text-xs font-bold text-[#132A2E]">
+                        {c.status === 'approved_refund'
+                          ? 'Đã duyệt đền bù 100%'
+                          : 'Đã điều phối chế tác mới'}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* 6. ESG GREEN LABEL AUDITS */}
+          {section === 'esg' && (
+            <div className="space-y-3">
+              {esgAudits.map((e) => (
+                <div
+                  key={e.id}
+                  className="flex flex-col justify-between gap-4 rounded-2xl border border-[#81B0B2]/35 bg-white p-5 sm:flex-row sm:items-center"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full bg-[#D6EAD4] px-2.5 py-0.5 text-[10px] font-bold text-[#132A2E]">
+                        {e.sdgTag}
+                      </span>
+                      <h3 className="text-sm font-bold text-[#132A2E]">
+                        {e.productName} — {e.studioName}
+                      </h3>
+                    </div>
+                    <p className="mt-1 text-xs text-[#496267]">Vật liệu: {e.materialProof}</p>
+                    <p className="text-xs text-[#496267]">Bao bì: {e.packagingProof}</p>
+                  </div>
+                  {e.status === 'pending' ? (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onUpdateEsg(e.id, 'approved')}
+                        className="rounded-full bg-[#97A675] px-4 py-2 text-xs font-bold text-white"
+                      >
+                        Cấp Nhãn Xanh ESG
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onUpdateEsg(e.id, 'rejected')}
+                        className="rounded-full border border-[#81B0B2] px-4 py-2 text-xs font-bold text-[#496267]"
+                      >
+                        Yêu cầu bổ sung
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="rounded-full bg-[#D6EAD4] px-3 py-1 text-xs font-bold text-[#00738C]">
+                      Đã cấp Nhãn Xanh
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* 7. DISPUTES */}
+          {section === 'disputes' && (
+            <div className="space-y-3">
+              {disputes.map((d) => (
+                <div
+                  key={d.id}
+                  className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#00738C]">
+                      <AlertOctagon className="h-4 w-4" />
+                      {d.id} • {d.parties}
+                    </span>
+                    <span className="tabular-nums text-xs font-bold text-[#132A2E]">
+                      Cọc Escrow tranh chấp: {formatVND(d.escrowAmount)}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs text-[#496267]">{d.issue}</p>
+                  <div className="mt-4 flex flex-wrap justify-end gap-2">
+                    {d.status === 'open' ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onResolveDispute(d.id, 'resolved_artisan')}
+                          className="rounded-full bg-[#00738C] px-4 py-2 text-xs font-bold text-white"
+                        >
+                          Phân bổ cọc cho Nghệ nhân (đã duyệt phác thảo)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onResolveDispute(d.id, 'resolved_buyer')}
+                          className="rounded-full border border-[#81B0B2] px-4 py-2 text-xs font-bold text-[#132A2E]"
+                        >
+                          Hoàn tiền cho Người mua
+                        </button>
+                      </>
+                    ) : (
+                      <span className="rounded-full bg-[#D6EAD4] px-3 py-1 text-xs font-bold text-[#132A2E]">
+                        Đã phán quyết trọng tài Escrow
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* 8. REPORTS */}
+          {section === 'reports' && (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+              <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5">
+                <p className="text-xs text-[#496267]">Doanh thu hoa hồng sàn (4%)</p>
+                <p className="tabular-nums mt-1 font-display text-2xl font-extrabold text-[#00738C]">
+                  {formatVND(Math.round(totalGmv * 0.04))}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5">
+                <p className="text-xs text-[#496267]">Doanh thu gói Handy Pro</p>
+                <p className="tabular-nums mt-1 font-display text-2xl font-extrabold text-[#132A2E]">
+                  19.600.000 ₫
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#81B0B2]/35 bg-[#EFF2D8] p-5">
+                <p className="text-xs text-[#496267]">Tỷ lệ vỡ hỏng sau đóng gói 3 lớp</p>
+                <p className="tabular-nums mt-1 font-display text-2xl font-extrabold text-[#97A675]">
+                  0,42%
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* 9. SETTINGS & RBAC */}
+          {section === 'settings' && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div className="space-y-4 rounded-2xl border border-[#81B0B2]/35 bg-white p-5">
+                <h2 className="font-display text-base font-extrabold text-[#132A2E]">
+                  Cấu hình phí sàn &amp; Bảo hiểm dễ vỡ
+                </h2>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#496267]">
+                    Tỷ lệ hoa hồng sàn (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={3}
+                    max={5}
+                    step={0.5}
+                    value={platformFee}
+                    onChange={(e) => setPlatformFee(Number(e.target.value))}
+                    className="tabular-nums w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#496267]">
+                    Phí gói vận chuyển &amp; bảo hiểm vỡ hỏng 3 lớp (VNĐ)
+                  </label>
+                  <input
+                    type="number"
+                    step={5000}
+                    value={insuranceFee}
+                    onChange={(e) => setInsuranceFee(Number(e.target.value))}
+                    className="tabular-nums w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5">
+                <h2 className="font-display text-base font-extrabold text-[#132A2E]">
+                  Phân quyền RBAC &amp; Nhật ký hoạt động (Audit Log)
+                </h2>
+                <ul className="mt-3 space-y-2 text-xs text-[#496267]">
+                  <li className="rounded-xl bg-[#FAFAF7] p-3">
+                    <strong className="text-[#132A2E]">Quản trị viên cấp cao:</strong> Toàn quyền
+                    cấu hình Escrow, phân quyền &amp; xuất báo cáo tài chính.
+                  </li>
+                  <li className="rounded-xl bg-[#FAFAF7] p-3">
+                    <strong className="text-[#132A2E]">Kiểm duyệt viên KYC &amp; ESG:</strong> Phê
+                    duyệt xưởng khởi nghiệp và cấp Nhãn Xanh SDG 12.
+                  </li>
+                  <li className="rounded-xl bg-[#FAFAF7] p-3">
+                    <strong className="text-[#132A2E]">CSKH &amp; Trọng tài 24/7:</strong> Giám
+                    định video đồng kiểm vỡ hỏng và giải quyết tranh chấp.
+                  </li>
+                </ul>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+};
