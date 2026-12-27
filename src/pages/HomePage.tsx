@@ -67,7 +67,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               tiền Escrow 48 giờ và bảo hiểm vỡ hỏng 100%.
             </p>
 
-            {/* Primary & Secondary CTAs */}
+            {/* Primary CTA */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
@@ -76,14 +76,6 @@ export const HomePage: React.FC<HomePageProps> = ({
               >
                 Khám phá ngay
                 <ArrowRight className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('custom-studio')}
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-full border-2 border-[#00738C] bg-white/80 px-6 py-3 text-sm font-semibold text-[#00738C] transition-colors hover:bg-[#00738C] hover:text-white"
-              >
-                <Paintbrush className="h-4 w-4" />
-                Đặt làm theo yêu cầu
               </button>
             </div>
 
