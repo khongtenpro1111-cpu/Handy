@@ -51,7 +51,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="handy-grain border-b border-[#81B0B2]/30 bg-gradient-to-br from-[#EFF2D8] via-[#EFF2D8] to-[#D6EAD4]/85">
         <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-8 px-4 py-8 lg:grid-cols-12 lg:gap-10 lg:px-6 lg:py-14">
           {/* Left Copy */}
-          <div className="space-y-5 lg:col-span-6">
+          <div className="min-w-0 space-y-5 lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#81B0B2]/50 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#00738C]">
               <Leaf className="h-3.5 w-3.5 text-[#97A675]" />
               Khởi nghiệp xanh &amp; Chế tác thủ công độc bản • SDG 8 &amp; 12
@@ -104,17 +104,17 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
 
           {/* Right Interactive 3D Craft Stage */}
-          <div className="space-y-3 lg:col-span-6">
+          <div className="min-w-0 space-y-3 lg:col-span-6">
             <CraftStage3D
               shape={heroShape}
               color={heroColor}
               finish="gloss"
               showPackaging={showPackaging}
-              heightClass="h-[310px] sm:h-[370px] lg:h-[410px]"
+              heightClass="h-[290px] sm:h-[370px] lg:h-[410px]"
             />
 
             {/* Interactive Controls beneath 3D Stage */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#81B0B2]/35 bg-white/90 p-3">
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-[#81B0B2]/35 bg-white/90 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-1.5">
                 {HERO_MODELS.map((m) => (
                   <button
@@ -124,7 +124,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       setHeroShape(m.shape);
                       setHeroColor(m.color);
                     }}
-                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors sm:px-3 sm:text-xs ${
                       heroShape === m.shape
                         ? 'bg-[#00738C] text-white'
                         : 'bg-[#EFF2D8] text-[#132A2E] hover:bg-[#D6EAD4]'
@@ -135,8 +135,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                 ))}
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
                   {GLAZE_PALETTE.slice(0, 4).map((g) => (
                     <button
                       key={g.hex}
@@ -156,13 +156,13 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPackaging((v) => !v)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors sm:text-xs ${
                     showPackaging
                       ? 'bg-[#97A675] text-white'
                       : 'border border-[#81B0B2] text-[#00738C] hover:bg-[#EFF2D8]'
                   }`}
                 >
-                  <Box className="h-3.5 w-3.5" />
+                  <Box className="h-3.5 w-3.5 shrink-0" />
                   {showPackaging ? 'Ẩn hộp 3 lớp' : 'Xem đóng gói 3 lớp'}
                 </button>
               </div>
