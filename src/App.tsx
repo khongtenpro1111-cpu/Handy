@@ -345,7 +345,7 @@ export function App() {
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-[#FAFAF7] text-[#132A2E]">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#FAFAF7] text-[#132A2E]">
       <Navbar
         role={role}
         setRole={(nextRole) => {
