@@ -1,13 +1,14 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
+  ChevronDown,
   Compass,
   Home,
+  LogIn,
   Monitor,
   Moon,
   Paintbrush,
   Search,
-  ShieldCheck,
   ShoppingBag,
   Store,
   Sun,
@@ -33,6 +34,18 @@ interface NavbarProps {
   userName: string | null;
 }
 
+const ROLE_LABELS: Record<UserRole, string> = {
+  buyer: 'Người mua',
+  seller: 'Người bán',
+  admin: 'Admin',
+};
+
+const THEME_META: Record<ThemePreference, { label: string; icon: React.ElementType }> = {
+  system: { label: 'Nền theo thiết bị (bấm để đổi)', icon: Monitor },
+  light: { label: 'Nền sáng (bấm để đổi)', icon: Sun },
+  dark: { label: 'Nền tối (bấm để đổi)', icon: Moon },
+};
+
 export const Navbar: React.FC<NavbarProps> = ({
   role,
   setRole,
@@ -47,6 +60,29 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenAuth,
   userName,
 }) => {
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false);
+        setRoleMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
+  const cycleTheme = () => {
+    const order: ThemePreference[] = ['system', 'light', 'dark'];
+    const next = order[(order.indexOf(theme) + 1) % order.length];
+    setTheme(next);
+  };
+
+  const ThemeIcon = THEME_META[theme].icon;
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (role !== 'buyer') setRole('buyer');
@@ -55,90 +91,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      {/* Top Role Bar for instant evaluation of all 3 Handy Portals */}
-      <div className="border-b border-[#81B0B2]/30 bg-[#EFF2D8] text-xs text-[#132A2E]">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 lg:px-6">
-          <div className="hidden items-center gap-3 sm:flex">
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#00738C]">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Thanh toán trung gian Escrow 48h
-            </span>
-            <span className="text-[#81B0B2]">|</span>
-            <span className="text-[#496267]">
-              Nền tảng kỹ thuật số cho người mới khởi nghiệp &amp; doanh nghiệp mới (SDG 8 &amp; 12)
-            </span>
-          </div>
-
-          <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
-            {/* Theme selector (defaults to device theme) */}
-            <div
-              className="inline-flex items-center rounded-lg border border-[#81B0B2]/45 bg-white p-0.5"
-              role="group"
-              aria-label="Giao diện nền"
-            >
-              {(
-                [
-                  { id: 'system', label: 'Thiết bị', icon: Monitor },
-                  { id: 'light', label: 'Sáng', icon: Sun },
-                  { id: 'dark', label: 'Tối', icon: Moon },
-                ] as const
-              ).map((opt) => {
-                const Icon = opt.icon;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setTheme(opt.id)}
-                    title={`Giao diện ${opt.label}`}
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
-                      theme === opt.id
-                        ? 'bg-[#00738C] text-white'
-                        : 'text-[#496267] hover:text-[#00738C]'
-                    }`}
-                  >
-                    <Icon className="h-3 w-3" />
-                    <span className="hidden md:inline">{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="inline-flex items-center gap-1">
-              <span className="hidden text-[11px] font-medium text-[#496267] sm:inline">
-                Chế độ:
-              </span>
-              <div className="inline-flex rounded-lg border border-[#81B0B2]/45 bg-white p-0.5">
-                {(
-                  [
-                    { id: 'buyer', label: 'Người mua' },
-                    { id: 'seller', label: 'Kênh Người bán' },
-                    { id: 'admin', label: 'Quản trị Admin' },
-                  ] as { id: UserRole; label: string }[]
-                ).map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setRole(tab.id)}
-                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                      role === tab.id
-                        ? 'bg-[#00738C] text-white'
-                        : 'text-[#496267] hover:text-[#00738C]'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Sticky Header (72px Desktop / 56px Mobile) — Buyer Mode */}
-      {role === 'buyer' && (
-        <header className="sticky top-0 z-40 border-b border-[#81B0B2]/30 bg-white/95 backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-3 px-4 lg:h-[72px] lg:gap-5 lg:px-6">
-            {/* Left: Logo */}
+      {/* Single-Row Sticky Header */}
+      {role === 'buyer' ? (
+        <header
+          ref={menuRef}
+          className="sticky top-0 z-40 border-b border-[#81B0B2]/30 bg-white/95 backdrop-blur-md"
+        >
+          <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-2.5 px-4 lg:h-[68px] lg:gap-4 lg:px-6">
+            {/* Logo */}
             <button
               type="button"
               onClick={() => navigateBuyer('home')}
@@ -147,11 +107,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               <BrandLogo compact />
             </button>
 
-            {/* Center: Search Bar */}
-            <form
-              onSubmit={handleSearchSubmit}
-              className="relative min-w-[160px] flex-1 max-w-sm"
-            >
+            {/* Search */}
+            <form onSubmit={handleSearchSubmit} className="relative min-w-[140px] flex-1 max-w-xs">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#81B0B2]" />
               <input
                 type="search"
@@ -162,7 +119,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               />
             </form>
 
-            {/* Desktop Nav Links — strictly single-line */}
+            {/* Single-line Desktop Navigation */}
             <nav className="hidden shrink-0 items-center gap-1 lg:flex" aria-label="Điều hướng chính">
               {(
                 [
@@ -190,69 +147,193 @@ export const Navbar: React.FC<NavbarProps> = ({
               })}
             </nav>
 
-            {/* Right: Actions */}
-            <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
+            {/* Right Controls: Role dropdown + Theme icon + Cart + Bell + Single Account/Auth icon */}
+            <div className="flex shrink-0 items-center gap-1.5">
+              {/* Compact Role Switcher Dropdown */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRoleMenuOpen((v) => !v);
+                    setAccountMenuOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#81B0B2]/50 bg-[#EFF2D8]/70 px-3 py-1.5 text-xs font-semibold text-[#132A2E] transition-colors hover:border-[#00738C] hover:text-[#00738C]"
+                  title="Chuyển chế độ xem"
+                >
+                  <span>{ROLE_LABELS[role]}</span>
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </button>
+                {roleMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-44 overflow-hidden rounded-2xl border border-[#81B0B2]/45 bg-white p-1.5 shadow-lg">
+                    {(
+                      [
+                        { id: 'buyer', label: 'Người mua' },
+                        { id: 'seller', label: 'Kênh Người bán' },
+                        { id: 'admin', label: 'Quản trị Admin' },
+                      ] as { id: UserRole; label: string }[]
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setRole(opt.id);
+                          setRoleMenuOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                          role === opt.id
+                            ? 'bg-[#00738C] text-white'
+                            : 'text-[#132A2E] hover:bg-[#EFF2D8]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Single Theme Cycle Icon (System -> Light -> Dark) */}
+              <button
+                type="button"
+                onClick={cycleTheme}
+                title={THEME_META[theme].label}
+                aria-label={THEME_META[theme].label}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[#132A2E] transition-colors hover:bg-[#EFF2D8] hover:text-[#00738C]"
+              >
+                <ThemeIcon className="h-[18px] w-[18px]" />
+              </button>
+
+              {/* Cart Icon */}
               <button
                 type="button"
                 onClick={() => navigateBuyer('cart')}
-                className="relative hidden h-10 w-10 items-center justify-center rounded-full text-[#132A2E] transition-colors hover:bg-[#EFF2D8] hover:text-[#00738C] lg:flex"
+                className="relative hidden h-9 w-9 items-center justify-center rounded-full text-[#132A2E] transition-colors hover:bg-[#EFF2D8] hover:text-[#00738C] lg:flex"
                 aria-label="Giỏ hàng"
               >
-                <ShoppingBag className="h-5 w-5" />
+                <ShoppingBag className="h-[18px] w-[18px]" />
                 {cartCount > 0 && (
-                  <span className="tabular-nums absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#00738C] px-1 text-[11px] font-bold text-white">
+                  <span className="tabular-nums absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#00738C] px-1 text-[10px] font-bold text-white">
                     {cartCount}
                   </span>
                 )}
               </button>
 
+              {/* Notifications Icon */}
               <button
                 type="button"
                 onClick={() => navigateBuyer('account')}
-                className="relative flex h-9 w-9 items-center justify-center rounded-full text-[#132A2E] transition-colors hover:bg-[#EFF2D8] hover:text-[#00738C] lg:h-10 lg:w-10"
+                className="relative flex h-9 w-9 items-center justify-center rounded-full text-[#132A2E] transition-colors hover:bg-[#EFF2D8] hover:text-[#00738C]"
                 aria-label="Thông báo"
               >
-                <Bell className="h-5 w-5" />
+                <Bell className="h-[18px] w-[18px]" />
                 {unreadNotifications > 0 && (
                   <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#00738C]" />
                 )}
               </button>
 
-              <button
-                type="button"
-                onClick={() => onOpenAuth('kyc')}
-                className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-[#00738C] px-3.5 py-2 text-xs font-semibold text-[#00738C] transition-colors hover:bg-[#EFF2D8] xl:inline-flex"
-              >
-                <Store className="h-3.5 w-3.5" />
-                Đăng ký khởi nghiệp
-              </button>
+              {/* Single Account / Login / Register Icon */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountMenuOpen((v) => !v);
+                    setRoleMenuOpen(false);
+                  }}
+                  aria-label="Tài khoản, đăng nhập và đăng ký"
+                  title={userName ? `${userName} • Tài khoản` : 'Đăng nhập / Đăng ký'}
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#00738C] text-xs font-bold text-white transition-colors hover:bg-[#005A6E]"
+                >
+                  {userName ? userName.charAt(0).toUpperCase() : <User className="h-[18px] w-[18px]" />}
+                </button>
 
-              {userName ? (
-                <button
-                  type="button"
-                  onClick={() => navigateBuyer('account')}
-                  className="hidden items-center gap-2 whitespace-nowrap rounded-full bg-[#D6EAD4] py-1.5 pl-2 pr-3.5 text-xs font-semibold text-[#132A2E] transition-colors hover:bg-[#c5e2c2] lg:inline-flex"
-                >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#00738C] text-[11px] font-bold text-white">
-                    {userName.charAt(0).toUpperCase()}
-                  </span>
-                  {userName}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth('login')}
-                  className="hidden whitespace-nowrap rounded-full bg-[#00738C] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#005A6E] lg:inline-flex"
-                >
-                  Đăng nhập
-                </button>
-              )}
+                {accountMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-[#81B0B2]/45 bg-white p-1.5 shadow-lg">
+                    {userName && (
+                      <div className="border-b border-[#EFF2D8] px-3 py-2">
+                        <p className="truncate text-xs font-bold text-[#132A2E]">{userName}</p>
+                        <p className="text-[11px] text-[#496267]">Thành viên Handy</p>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        navigateBuyer('account');
+                      }}
+                      className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#132A2E] hover:bg-[#EFF2D8]"
+                    >
+                      <User className="h-4 w-4 text-[#00738C]" />
+                      Tài khoản &amp; Đơn hàng
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        onOpenAuth('login');
+                      }}
+                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#132A2E] hover:bg-[#EFF2D8]"
+                    >
+                      <LogIn className="h-4 w-4 text-[#00738C]" />
+                      Đăng nhập / Đổi tài khoản
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        onOpenAuth('kyc');
+                      }}
+                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#00738C] hover:bg-[#EFF2D8]"
+                    >
+                      <Store className="h-4 w-4" />
+                      Đăng ký khởi nghiệp (0đ)
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </header>
+      ) : (
+        /* Compact single bar when inside Seller Center or Admin Portal */
+        <div className="sticky top-0 z-40 border-b border-[#81B0B2]/30 bg-white/95 backdrop-blur-md">
+          <div className="mx-auto flex h-12 max-w-[1280px] items-center justify-between gap-2 px-4 lg:px-6">
+            <div className="inline-flex items-center gap-1 rounded-lg border border-[#81B0B2]/45 bg-[#FAFAF7] p-0.5">
+              {(
+                [
+                  { id: 'buyer', label: 'Người mua' },
+                  { id: 'seller', label: 'Kênh Người bán' },
+                  { id: 'admin', label: 'Quản trị Admin' },
+                ] as { id: UserRole; label: string }[]
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setRole(tab.id)}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    role === tab.id
+                      ? 'bg-[#00738C] text-white'
+                      : 'text-[#496267] hover:text-[#00738C]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={cycleTheme}
+              title={THEME_META[theme].label}
+              aria-label={THEME_META[theme].label}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[#132A2E] hover:bg-[#EFF2D8] hover:text-[#00738C]"
+            >
+              <ThemeIcon className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
       )}
 
-      {/* Mobile Bottom Navigation Bar (60px fixed, 5 tabs per Mobile PWA Spec) */}
+      {/* Mobile Bottom Navigation Bar (60px fixed, 5 tabs) */}
       {role === 'buyer' && (
         <nav
           aria-label="Thanh điều hướng di động"
@@ -281,11 +362,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>Khám phá</span>
             </button>
 
-            {/* Tab 3: Highlighted Custom Studio FAB */}
             <button
               type="button"
               onClick={() => navigateBuyer('custom-studio')}
-              className="flex flex-col items-center justify-center -mt-4"
+              className="-mt-4 flex flex-col items-center justify-center"
             >
               <span className="flex h-12 w-12 items-center justify-center rounded-full border-4 border-white bg-[#00738C] text-white shadow-md">
                 <Paintbrush className="h-5 w-5" />
