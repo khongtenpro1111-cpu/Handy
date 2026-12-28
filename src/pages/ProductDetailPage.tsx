@@ -481,35 +481,27 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           )}
 
           {/* Desktop Action Buttons */}
-          <div className="hidden flex-wrap items-center gap-2.5 lg:flex">
+          <div className="hidden flex-wrap items-center gap-3 lg:flex">
             <button
               type="button"
               onClick={() => onAddToCart(product, orderType, buildCustomSpec(), true)}
-              className="flex-1 rounded-full bg-[#00738C] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#005A6E]"
+              className="flex-1 rounded-full bg-[#00738C] px-6 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#005A6E]"
             >
               {orderType === 'custom' ? 'ĐẶT LÀM THEO YÊU CẦU' : 'MUA NGAY'}
             </button>
             <button
               type="button"
               onClick={() => onAddToCart(product, orderType, buildCustomSpec(), false)}
-              className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#00738C] bg-white px-4 py-3 text-xs font-bold text-[#00738C] transition-colors hover:bg-[#EFF2D8]"
+              className="inline-flex items-center gap-2 rounded-full border-2 border-[#00738C] bg-white px-5 py-3 text-sm font-bold text-[#00738C] transition-colors hover:bg-[#EFF2D8]"
             >
               <ShoppingBag className="h-4 w-4" />
-              Thêm giỏ hàng
-            </button>
-            <button
-              type="button"
-              onClick={() => setChatOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#81B0B2] bg-[#EFF2D8] px-4 py-3 text-xs font-bold text-[#132A2E] transition-colors hover:border-[#00738C] hover:text-[#00738C]"
-            >
-              <MessageSquare className="h-4 w-4 text-[#00738C]" />
-              Chat trực tiếp
+              Thêm vào giỏ hàng
             </button>
             <button
               type="button"
               onClick={() => onToggleWishlist(product.id)}
               aria-label="Yêu thích"
-              className={`flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
+              className={`flex h-12 w-12 items-center justify-center rounded-full border transition-colors ${
                 isWishlisted
                   ? 'border-[#C2410C] bg-[#FFF7ED] text-[#C2410C]'
                   : 'border-[#81B0B2] bg-white text-[#496267] hover:text-[#00738C]'
@@ -686,6 +678,29 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Floating Direct Chat Button (always reachable while scrolling) */}
+      {!chatOpen && (
+        <button
+          type="button"
+          onClick={() => setChatOpen(true)}
+          aria-label={`Chat trực tiếp với ${artisan.studioName}`}
+          className="fixed bottom-28 right-4 z-40 inline-flex items-center gap-2.5 rounded-full bg-[#00738C] py-2 pl-2 pr-4 text-xs font-bold text-white shadow-xl transition-transform hover:scale-[1.03] hover:bg-[#005A6E] lg:bottom-6 lg:right-6"
+        >
+          <span className="relative h-8 w-8 shrink-0">
+            <img
+              src={artisan.avatar}
+              alt={artisan.name}
+              className="h-8 w-8 rounded-full border-2 border-white object-cover"
+            />
+            <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#00738C] bg-[#D6EAD4]" />
+          </span>
+          <span className="flex flex-col text-left leading-tight">
+            <span>Chat trực tiếp</span>
+            <span className="text-[10px] font-normal text-[#D6EAD4]">{artisan.studioName}</span>
+          </span>
+        </button>
+      )}
 
       {/* Live Direct Chat Drawer with Artisan */}
       {chatOpen && (
