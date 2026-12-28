@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Box,
@@ -44,7 +44,50 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [heroShape, setHeroShape] = useState<CraftShape3D>('vase');
   const [heroColor, setHeroColor] = useState<string>('#00738C');
   const [showPackaging, setShowPackaging] = useState<boolean>(false);
-  const [catMarqueePaused, setCatMarqueePaused] = useState<boolean>(false);
+
+  // Silky GPU-eased card-by-card carousel on mobile (with swipe support)
+  const [activeCatIdx, setActiveCatIdx] = useState(0);
+  const [dragOffsetPx, setDragOffsetPx] = useState(0);
+  const [isDraggingCat, setIsDraggingCat] = useState(false);
+  const touchStartXRef = useRef<number | null>(null);
+  const pauseAutoRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (pauseAutoRef.current) return;
+      setActiveCatIdx((prev) => (prev + 1) % CATEGORY_META.length);
+    }, 3500);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const handleCatTouchStart = (e: React.TouchEvent) => {
+    pauseAutoRef.current = true;
+    touchStartXRef.current = e.touches[0].clientX;
+    setIsDraggingCat(true);
+    setDragOffsetPx(0);
+  };
+
+  const handleCatTouchMove = (e: React.TouchEvent) => {
+    if (touchStartXRef.current === null) return;
+    const dx = e.touches[0].clientX - touchStartXRef.current;
+    setDragOffsetPx(dx);
+  };
+
+  const handleCatTouchEnd = () => {
+    if (touchStartXRef.current !== null) {
+      if (dragOffsetPx < -45) {
+        setActiveCatIdx((prev) => (prev + 1) % CATEGORY_META.length);
+      } else if (dragOffsetPx > 45) {
+        setActiveCatIdx((prev) => (prev - 1 + CATEGORY_META.length) % CATEGORY_META.length);
+      }
+    }
+    touchStartXRef.current = null;
+    setIsDraggingCat(false);
+    setDragOffsetPx(0);
+    window.setTimeout(() => {
+      pauseAutoRef.current = false;
+    }, 3500);
+  };
 
   return (
     <div className="space-y-12 pb-16 lg:space-y-16">
@@ -193,39 +236,65 @@ export const HomePage: React.FC<HomePageProps> = ({
           </button>
         </div>
 
-        {/* Mobile: Silky 60fps continuous GPU marquee */}
+        {/* Mobile: Silky GPU-eased card-by-card slide carousel */}
         <div
-          className="-mx-4 overflow-hidden px-4 pb-2 lg:hidden"
-          onTouchStart={() => setCatMarqueePaused(true)}
-          onTouchEnd={() => setCatMarqueePaused(false)}
-          onTouchCancel={() => setCatMarqueePaused(false)}
+          className="overflow-hidden lg:hidden"
+          onTouchStart={handleCatTouchStart}
+          onTouchMove={handleCatTouchMove}
+          onTouchEnd={handleCatTouchEnd}
+          onTouchCancel={handleCatTouchEnd}
         >
-          <div className={`handy-marquee-track gap-4 ${catMarqueePaused ? 'is-paused' : ''}`}>
-            {[...CATEGORY_META, ...CATEGORY_META].map((cat, idx) => (
+          <div
+            className="flex"
+            style={{
+              transform: `translate3d(calc(-${activeCatIdx * 82}% + ${dragOffsetPx}px), 0, 0)`,
+              transition: isDraggingCat
+                ? 'none'
+                : 'transform 700ms cubic-bezier(0.22, 1, 0.36, 1)',
+              willChange: 'transform',
+            }}
+          >
+            {CATEGORY_META.map((cat) => (
+              <div key={cat.id} className="w-[82%] shrink-0 pr-3.5">
+                <button
+                  type="button"
+                  onClick={() => onSelectCategory(cat.id)}
+                  className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[#81B0B2]/35 bg-white text-left shadow-xs"
+                >
+                  <div className="aspect-[4/3] w-full overflow-hidden bg-[#EFF2D8]">
+                    <img
+                      src={cat.image}
+                      alt={cat.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col justify-between bg-[#00738C] p-4 text-white">
+                    <h3 className="text-sm font-bold leading-snug">{cat.title}</h3>
+                    <p className="mt-2 flex items-center justify-between text-xs text-[#D6EAD4]">
+                      <span className="tabular-nums">
+                        {cat.artisanCount} doanh nghiệp &amp; nghệ nhân
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </p>
+                  </div>
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* Smooth indicator dots */}
+          <div className="mt-3.5 flex items-center justify-center gap-1.5">
+            {CATEGORY_META.map((cat, idx) => (
               <button
-                key={`${cat.id}-${idx}`}
+                key={cat.id}
                 type="button"
-                onClick={() => onSelectCategory(cat.id)}
-                className="group relative flex w-[235px] shrink-0 flex-col overflow-hidden rounded-2xl border border-[#81B0B2]/35 bg-white text-left shadow-xs"
-              >
-                <div className="aspect-[4/3] w-full overflow-hidden bg-[#EFF2D8]">
-                  <img
-                    src={cat.image}
-                    alt={cat.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="flex flex-1 flex-col justify-between bg-[#00738C] p-3.5 text-white">
-                  <h3 className="text-sm font-bold leading-snug">{cat.title}</h3>
-                  <p className="mt-2 flex items-center justify-between text-xs text-[#D6EAD4]">
-                    <span className="tabular-nums">
-                      {cat.artisanCount} doanh nghiệp &amp; nghệ nhân
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </p>
-                </div>
-              </button>
+                onClick={() => setActiveCatIdx(idx)}
+                aria-label={`Chuyển đến danh mục ${cat.shortTitle}`}
+                className={`h-2 rounded-full transition-all duration-300 ${
+                  activeCatIdx === idx ? 'w-6 bg-[#00738C]' : 'w-2 bg-[#81B0B2]/50'
+                }`}
+              />
             ))}
           </div>
         </div>
