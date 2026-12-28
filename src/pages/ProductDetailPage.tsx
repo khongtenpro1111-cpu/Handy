@@ -20,6 +20,7 @@ import {
 import { Artisan, CustomSpec, GlazeFinish, Product } from '../types';
 import { formatVND, GLAZE_PALETTE } from '../data/mockData';
 import { CraftStage3D } from '../components/CraftStage3D';
+import { ArtisanChatDrawer } from '../components/ArtisanChatDrawer';
 
 interface ProductDetailPageProps {
   product: Product;
@@ -62,6 +63,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [refFileName, setRefFileName] = useState('');
   const [refImageUrl, setRefImageUrl] = useState<string | undefined>(undefined);
   const [reviewWithPhotoOnly, setReviewWithPhotoOnly] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
 
   const handleReferencePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -479,27 +481,35 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           )}
 
           {/* Desktop Action Buttons */}
-          <div className="hidden flex-wrap items-center gap-3 lg:flex">
+          <div className="hidden flex-wrap items-center gap-2.5 lg:flex">
             <button
               type="button"
               onClick={() => onAddToCart(product, orderType, buildCustomSpec(), true)}
-              className="flex-1 rounded-full bg-[#00738C] px-6 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#005A6E]"
+              className="flex-1 rounded-full bg-[#00738C] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#005A6E]"
             >
               {orderType === 'custom' ? 'ĐẶT LÀM THEO YÊU CẦU' : 'MUA NGAY'}
             </button>
             <button
               type="button"
               onClick={() => onAddToCart(product, orderType, buildCustomSpec(), false)}
-              className="inline-flex items-center gap-2 rounded-full border-2 border-[#00738C] bg-white px-5 py-3 text-sm font-bold text-[#00738C] transition-colors hover:bg-[#EFF2D8]"
+              className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#00738C] bg-white px-4 py-3 text-xs font-bold text-[#00738C] transition-colors hover:bg-[#EFF2D8]"
             >
               <ShoppingBag className="h-4 w-4" />
-              Thêm vào giỏ hàng
+              Thêm giỏ hàng
+            </button>
+            <button
+              type="button"
+              onClick={() => setChatOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#81B0B2] bg-[#EFF2D8] px-4 py-3 text-xs font-bold text-[#132A2E] transition-colors hover:border-[#00738C] hover:text-[#00738C]"
+            >
+              <MessageSquare className="h-4 w-4 text-[#00738C]" />
+              Chat trực tiếp
             </button>
             <button
               type="button"
               onClick={() => onToggleWishlist(product.id)}
               aria-label="Yêu thích"
-              className={`flex h-12 w-12 items-center justify-center rounded-full border transition-colors ${
+              className={`flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
                 isWishlisted
                   ? 'border-[#C2410C] bg-[#FFF7ED] text-[#C2410C]'
                   : 'border-[#81B0B2] bg-white text-[#496267] hover:text-[#00738C]'
@@ -652,9 +662,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         <div className="mx-auto flex max-w-md items-center gap-2">
           <button
             type="button"
-            onClick={() => onOpenArtisan(artisan.id)}
+            onClick={() => setChatOpen(true)}
             className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl border border-[#81B0B2]/50 text-[#00738C]"
-            aria-label="Nhắn nghệ nhân"
+            aria-label="Chat trực tiếp với nghệ nhân"
           >
             <MessageSquare className="h-4 w-4" />
             <span className="text-[9px] font-semibold">Chat</span>
@@ -676,6 +686,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Live Direct Chat Drawer with Artisan */}
+      {chatOpen && (
+        <ArtisanChatDrawer
+          artisan={artisan}
+          productName={product.name}
+          customSummary={
+            orderType === 'custom'
+              ? `${product.name} — ${selectedGlaze.name} (${finish})${engravingText.trim() ? `, khắc: "${engravingText.trim()}"` : ''}`
+              : undefined
+          }
+          customImageUrl={refImageUrl}
+          onClose={() => setChatOpen(false)}
+        />
+      )}
 
       {/* Lightbox Modal */}
       {lightboxOpen && (
