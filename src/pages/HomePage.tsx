@@ -236,7 +236,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </button>
         </div>
 
-        {/* Mobile: Silky GPU-eased card-by-card slide carousel */}
+        {/* Mobile: Silky GPU-eased centered card-by-card slide carousel */}
         <div
           className="overflow-hidden lg:hidden"
           onTouchStart={handleCatTouchStart}
@@ -247,7 +247,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div
             className="flex"
             style={{
-              transform: `translate3d(calc(-${activeCatIdx * 82}% + ${dragOffsetPx}px), 0, 0)`,
+              transform: `translate3d(calc(-${activeCatIdx * 100}% + ${dragOffsetPx}px), 0, 0)`,
               transition: isDraggingCat
                 ? 'none'
                 : 'transform 700ms cubic-bezier(0.22, 1, 0.36, 1)',
@@ -255,11 +255,11 @@ export const HomePage: React.FC<HomePageProps> = ({
             }}
           >
             {CATEGORY_META.map((cat) => (
-              <div key={cat.id} className="w-[82%] shrink-0 pr-3.5">
+              <div key={cat.id} className="w-full shrink-0 px-1">
                 <button
                   type="button"
                   onClick={() => onSelectCategory(cat.id)}
-                  className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[#81B0B2]/35 bg-white text-left shadow-xs"
+                  className="group relative mx-auto flex h-full w-full max-w-[340px] flex-col overflow-hidden rounded-2xl border border-[#81B0B2]/35 bg-white text-left shadow-xs"
                 >
                   <div className="aspect-[4/3] w-full overflow-hidden bg-[#EFF2D8]">
                     <img
