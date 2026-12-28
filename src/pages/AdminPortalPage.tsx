@@ -3,6 +3,7 @@ import {
   AlertOctagon,
   BadgeCheck,
   BarChart3,
+  Camera,
   CheckCircle2,
   Download,
   LayoutDashboard,
@@ -10,9 +11,12 @@ import {
   Lock,
   Menu,
   Package,
+  Pencil,
+  Save,
   Scale,
   Settings,
   ShieldAlert,
+  Trash2,
   Wallet,
   X,
 } from 'lucide-react';
@@ -44,6 +48,7 @@ interface AdminPortalPageProps {
   onUpdateEsg: (id: string, status: EsgAuditItem['status']) => void;
   onResolveDispute: (id: string, status: DisputeTicket['status']) => void;
   onReleaseEscrow: (orderId: string) => void;
+  onUpdateAdminProfile: (profile: { name: string; email: string; avatar?: string }) => void;
 }
 
 export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
@@ -60,6 +65,7 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
   onUpdateEsg,
   onResolveDispute,
   onReleaseEscrow,
+  onUpdateAdminProfile,
 }) => {
   const [section, setSection] = useState<AdminSectionId>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -67,6 +73,66 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
   const [insuranceFee, setInsuranceFee] = useState(35000);
   const [exportMsg, setExportMsg] = useState('');
   const [deniedMsg, setDeniedMsg] = useState('');
+
+  // Admin personal profile editor modal
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [adminName, setAdminName] = useState(currentUser.name);
+  const [adminEmail, setAdminEmail] = useState(currentUser.email);
+  const [adminAvatar, setAdminAvatar] = useState<string | undefined>(currentUser.avatar);
+
+  useEffect(() => {
+    setAdminName(currentUser.name);
+    setAdminEmail(currentUser.email);
+    setAdminAvatar(currentUser.avatar);
+  }, [currentUser.id, currentUser.name, currentUser.email, currentUser.avatar]);
+
+  const handleAdminAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return;
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const minSide = Math.min(img.width, img.height);
+          ctx.drawImage(
+            img,
+            (img.width - minSide) / 2,
+            (img.height - minSide) / 2,
+            minSide,
+            minSide,
+            0,
+            0,
+            size,
+            size
+          );
+          setAdminAvatar(canvas.toDataURL('image/jpeg', 0.85));
+        } else {
+          setAdminAvatar(reader.result as string);
+        }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleSaveAdminProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adminName.trim() || !adminEmail.trim()) return;
+    onUpdateAdminProfile({
+      name: adminName.trim(),
+      email: adminEmail.trim(),
+      avatar: adminAvatar,
+    });
+    setProfileModalOpen(false);
+  };
 
   const allowedSections = currentUser.allowedAdminSections;
   const canExport = allowedSections.includes('reports');
@@ -170,9 +236,37 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
           );
         })}
       </nav>
-      <div className="border-t border-slate-700/80 p-4 text-[11px] text-slate-400">
-        <p className="font-semibold text-[#D6EAD4]">Vai trò: {currentUser.roleLabel}</p>
-        <p className="mt-0.5">
+      <div className="border-t border-slate-700/80 p-3.5 text-[11px] text-slate-300">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#00738C] text-xs font-extrabold text-white">
+            {currentUser.avatar ? (
+              <img
+                src={currentUser.avatar}
+                alt={currentUser.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              currentUser.name.charAt(0).toUpperCase()
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-white">{currentUser.name}</p>
+            <p className="truncate text-[10px] text-[#D6EAD4]">{currentUser.roleLabel}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setProfileModalOpen(true);
+            }}
+            title="Chỉnh sửa thông tin cá nhân"
+            aria-label="Chỉnh sửa thông tin cá nhân"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-200 transition-colors hover:bg-[#00738C] hover:text-white"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </button>
+        </div>
+        <p className="mt-2 text-[10px] text-slate-400">
           Quyền mở: {allowedSections.length}/9 phân hệ RBAC
         </p>
       </div>
@@ -223,16 +317,26 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
             </div>
           </div>
 
-          {canExport && (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#00738C] px-3.5 py-2 text-xs font-bold text-[#00738C] hover:bg-[#EFF2D8]"
+              onClick={() => setProfileModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#81B0B2]/60 bg-[#EFF2D8] px-3.5 py-2 text-xs font-bold text-[#132A2E] hover:border-[#00738C] hover:text-[#00738C]"
             >
-              <Download className="h-3.5 w-3.5" />
-              Xuất CSV
+              <Pencil className="h-3.5 w-3.5 text-[#00738C]" />
+              Hồ sơ cá nhân
             </button>
-          )}
+            {canExport && (
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#00738C] px-3.5 py-2 text-xs font-bold text-[#00738C] hover:bg-[#EFF2D8]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Xuất CSV
+              </button>
+            )}
+          </div>
         </header>
 
         <main className="space-y-6 p-4 lg:p-6">
@@ -755,6 +859,112 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
           )}
         </main>
       </div>
+
+      {/* Admin Personal Profile Edit Modal */}
+      {profileModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          onClick={() => setProfileModalOpen(false)}
+        >
+          <form
+            onSubmit={handleSaveAdminProfile}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md space-y-4 rounded-3xl bg-white p-6 shadow-xl"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-display text-lg font-extrabold text-[#132A2E]">
+                  Thông tin cá nhân Quản trị viên
+                </h2>
+                <p className="text-xs text-[#496267]">Vai trò: {currentUser.roleLabel}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(false)}
+                className="rounded-full p-1 text-[#496267] hover:bg-[#EFF2D8]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-4 rounded-2xl border border-[#81B0B2]/35 bg-[#FAFAF7] p-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#00738C] font-display text-2xl font-extrabold text-white ring-4 ring-white shadow-xs">
+                {adminAvatar ? (
+                  <img src={adminAvatar} alt={adminName} className="h-full w-full object-cover" />
+                ) : (
+                  (adminName || currentUser.name).charAt(0).toUpperCase()
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-[#132A2E]">Ảnh đại diện</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#00738C] bg-white px-3.5 py-1.5 text-xs font-bold text-[#00738C] hover:bg-[#EFF2D8]">
+                    <Camera className="h-3.5 w-3.5" />
+                    Tải ảnh lên
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleAdminAvatarUpload}
+                    />
+                  </label>
+                  {adminAvatar && (
+                    <button
+                      type="button"
+                      onClick={() => setAdminAvatar(undefined)}
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[#C2410C] hover:bg-[#FFF7ED]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Xóa ảnh
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#496267]">Họ và tên</label>
+              <input
+                required
+                type="text"
+                value={adminName}
+                onChange={(e) => setAdminName(e.target.value)}
+                className="w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-2.5 text-sm text-[#132A2E] focus:border-[#00738C] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#496267]">
+                Email công việc
+              </label>
+              <input
+                required
+                type="email"
+                value={adminEmail}
+                onChange={(e) => setAdminEmail(e.target.value)}
+                className="w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-2.5 text-sm text-[#132A2E] focus:border-[#00738C] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(false)}
+                className="rounded-full border border-[#81B0B2] px-5 py-2.5 text-xs font-semibold text-[#132A2E]"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#00738C] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#005A6E]"
+              >
+                <Save className="h-3.5 w-3.5" />
+                Lưu thay đổi
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
