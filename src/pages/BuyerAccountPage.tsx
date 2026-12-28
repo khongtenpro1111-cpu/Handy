@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Heart,
+  LogIn,
   MapPin,
   Package,
   Pencil,
@@ -29,6 +30,7 @@ export interface BuyerProfileData {
 }
 
 interface BuyerAccountPageProps {
+  isLoggedIn: boolean;
   userName: string;
   userEmail: string;
   userAvatar?: string;
@@ -42,6 +44,7 @@ interface BuyerAccountPageProps {
   onToggleWishlist: (id: string) => void;
   onSelectProduct: (p: Product) => void;
   onSwitchToSeller: () => void;
+  onOpenLogin: () => void;
   onOpenKyc: () => void;
   onUpdateProfile: (profile: BuyerProfileData) => void;
 }
@@ -56,6 +59,7 @@ const STATUS_LABEL: Record<Order['status'], { text: string; tone: string }> = {
 };
 
 export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
+  isLoggedIn,
   userName,
   userEmail,
   userAvatar,
@@ -69,6 +73,7 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
   onToggleWishlist,
   onSelectProduct,
   onSwitchToSeller,
+  onOpenLogin,
   onOpenKyc,
   onUpdateProfile,
 }) => {
@@ -156,6 +161,43 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
     setClaimOrder(null);
     setClaimReason('');
   };
+
+  if (!isLoggedIn) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-14 text-center">
+        <div className="rounded-3xl border border-[#81B0B2]/45 bg-white p-8 shadow-xs">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#EFF2D8] text-[#00738C]">
+            <User className="h-7 w-7" />
+          </span>
+          <h1 className="mt-4 font-display text-xl font-extrabold text-[#132A2E]">
+            Đăng nhập để xem tài khoản &amp; đơn hàng
+          </h1>
+          <p className="mt-2 text-xs leading-relaxed text-[#496267]">
+            Thông tin đơn hàng, đồng kiểm Escrow 48h, sổ địa chỉ và danh sách tác phẩm yêu thích
+            chỉ hiển thị sau khi bạn đăng nhập tài khoản Handy.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={onOpenLogin}
+              className="inline-flex items-center gap-2 rounded-full bg-[#00738C] px-6 py-3 text-xs font-bold text-white transition-colors hover:bg-[#005A6E]"
+            >
+              <LogIn className="h-4 w-4" />
+              Đăng nhập ngay
+            </button>
+            <button
+              type="button"
+              onClick={onOpenKyc}
+              className="inline-flex items-center gap-2 rounded-full border border-[#00738C] bg-[#EFF2D8] px-5 py-3 text-xs font-bold text-[#00738C] hover:bg-[#D6EAD4]"
+            >
+              <Store className="h-4 w-4" />
+              Đăng ký khởi nghiệp (0đ)
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-6 pb-20 lg:px-6 lg:py-8">
