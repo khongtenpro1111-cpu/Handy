@@ -47,7 +47,15 @@ export type BuyerPage =
 
 export type CraftCategoryId = 'painting' | 'ceramic' | 'knitwear' | 'wood-diy';
 
-export type CraftShape3D = 'vase' | 'teapot' | 'lamp' | 'mug' | 'frame';
+export type CraftShape3D =
+  | 'vase'
+  | 'teapot'
+  | 'lamp'
+  | 'mug'
+  | 'frame'
+  | 'bag'
+  | 'giftbox'
+  | 'scarf';
 
 export type GlazeFinish = 'gloss' | 'crackle' | 'matte';
 
