@@ -218,7 +218,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 finish={finish}
                 showPackaging={showPackaging3D}
                 engravingText={engravingText}
-                imageUrl={refImageUrl ?? product.images[activeImage] ?? product.images[0]}
+                imageUrl={product.images[activeImage] ?? product.images[0]}
+                customPatternUrl={refImageUrl}
                 heightClass="h-[380px] sm:h-[460px]"
               />
               <p className="text-xs text-[#496267]">
