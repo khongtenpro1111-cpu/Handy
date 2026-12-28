@@ -516,6 +516,7 @@ export function App() {
             <BuyerAccountPage
               userName={currentUser?.name ?? 'Khách truy cập Handy'}
               userEmail={currentUser?.email ?? 'buyer@handy.vn'}
+              userAvatar={currentUser?.avatar}
               userRoleLabel={
                 currentUser
                   ? `${currentUser.roleLabel} • Đã xác thực`
@@ -533,9 +534,16 @@ export function App() {
               onOpenKyc={() => setAuthModalMode('kyc')}
               onUpdateProfile={(profile) => {
                 setCurrentUser((prev) =>
-                  prev ? { ...prev, name: profile.name, email: profile.email } : prev
+                  prev
+                    ? {
+                        ...prev,
+                        name: profile.name,
+                        email: profile.email,
+                        avatar: profile.avatar,
+                      }
+                    : prev
                 );
-                notify('Đã cập nhật thông tin cá nhân & sổ địa chỉ.');
+                notify('Đã cập nhật thông tin cá nhân & ảnh đại diện.');
               }}
             />
           )}
