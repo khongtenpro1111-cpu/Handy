@@ -213,7 +213,14 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
         origin: artisan.location,
         packagingNote: 'Đóng gói 3 lớp giấy tổ ong + rơm ép + Tem Bảo Hiểm Vỡ Hỏng 100%.',
         images: resolvedImages,
-        shape3D: pCategory === 'painting' ? 'frame' : pCategory === 'wood-diy' ? 'lamp' : 'vase',
+        shape3D:
+          pCategory === 'painting'
+            ? 'frame'
+            : pCategory === 'wood-diy'
+              ? 'lamp'
+              : pCategory === 'knitwear'
+                ? 'bag'
+                : 'vase',
         defaultColor3D: '#00738C',
         defaultFinish3D: 'gloss',
         reviews: [],
