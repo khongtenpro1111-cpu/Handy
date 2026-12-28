@@ -182,6 +182,34 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb {
   scrollbar-width: none;
 }
 
+/* Silky 60fps GPU-accelerated infinite glide for mobile category showcase */
+@keyframes handy-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.handy-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: handy-marquee 22s linear infinite;
+}
+
+.handy-marquee-track:hover,
+.handy-marquee-track.is-paused {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handy-marquee-track {
+    animation: none;
+  }
+}
+
 /* Safe area padding for mobile bottom bar */
 .pb-safe-nav {
   padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
