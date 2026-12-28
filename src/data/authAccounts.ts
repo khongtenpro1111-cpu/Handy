@@ -70,10 +70,59 @@ export const HANDY_ACCOUNTS: AuthUser[] = [
   },
 ];
 
+const REGISTERED_ACCOUNTS_KEY = 'handy-registered-accounts';
+
+export function getRegisteredAccounts(): AuthUser[] {
+  try {
+    const raw = localStorage.getItem(REGISTERED_ACCOUNTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as AuthUser[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function registerBuyerAccount(input: {
+  name: string;
+  email: string;
+  password: string;
+}): { user?: AuthUser; error?: string } {
+  const normalized = input.email.trim().toLowerCase();
+  const existing = [...HANDY_ACCOUNTS, ...getRegisteredAccounts()].find(
+    (acc) => acc.email.toLowerCase() === normalized
+  );
+  if (existing) {
+    return { error: 'Email này đã được đăng ký. Vui lòng đăng nhập hoặc dùng email khác.' };
+  }
+
+  const newUser: AuthUser = {
+    id: `acc-user-${Date.now()}`,
+    name: input.name.trim(),
+    email: normalized,
+    password: input.password,
+    role: 'buyer',
+    roleLabel: 'Người mua',
+    description: 'Tài khoản thành viên Handy.',
+    allowedPortals: ['buyer'],
+    allowedAdminSections: [],
+  };
+
+  try {
+    const next = [...getRegisteredAccounts(), newUser];
+    localStorage.setItem(REGISTERED_ACCOUNTS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+
+  return { user: newUser };
+}
+
 export const authenticateAccount = (email: string, password: string): AuthUser | null => {
   const normalized = email.trim().toLowerCase();
+  const allAccounts = [...HANDY_ACCOUNTS, ...getRegisteredAccounts()];
   return (
-    HANDY_ACCOUNTS.find(
+    allAccounts.find(
       (acc) => acc.email.toLowerCase() === normalized && acc.password === password
     ) ?? null
   );
