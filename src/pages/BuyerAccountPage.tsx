@@ -16,6 +16,8 @@ import { ProductCard } from '../components/ProductCard';
 
 interface BuyerAccountPageProps {
   userName: string;
+  userRoleLabel: string;
+  canAccessSeller: boolean;
   orders: Order[];
   wishlistProducts: Product[];
   artisans: Artisan[];
@@ -24,6 +26,7 @@ interface BuyerAccountPageProps {
   onToggleWishlist: (id: string) => void;
   onSelectProduct: (p: Product) => void;
   onSwitchToSeller: () => void;
+  onOpenKyc: () => void;
 }
 
 const STATUS_LABEL: Record<Order['status'], { text: string; tone: string }> = {
@@ -37,6 +40,8 @@ const STATUS_LABEL: Record<Order['status'], { text: string; tone: string }> = {
 
 export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
   userName,
+  userRoleLabel,
+  canAccessSeller,
   orders,
   wishlistProducts,
   artisans,
@@ -45,6 +50,7 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
   onToggleWishlist,
   onSelectProduct,
   onSwitchToSeller,
+  onOpenKyc,
 }) => {
   const [tab, setTab] = useState<'orders' | 'wishlist' | 'profile'>('orders');
   const [claimOrder, setClaimOrder] = useState<Order | null>(null);
@@ -70,7 +76,7 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
               </div>
               <div>
                 <h1 className="text-sm font-bold text-[#132A2E]">{userName}</h1>
-                <p className="text-xs text-[#496267]">Thành viên Handy • Đã xác thực</p>
+                <p className="text-xs text-[#496267]">{userRoleLabel}</p>
               </div>
             </div>
 
@@ -105,14 +111,25 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
               })}
             </nav>
 
-            <button
-              type="button"
-              onClick={onSwitchToSeller}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#00738C] bg-[#EFF2D8] py-2.5 text-xs font-bold text-[#00738C] hover:bg-[#D6EAD4]"
-            >
-              <Store className="h-4 w-4" />
-              Chuyển sang Kênh Người bán
-            </button>
+            {canAccessSeller ? (
+              <button
+                type="button"
+                onClick={onSwitchToSeller}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#00738C] bg-[#EFF2D8] py-2.5 text-xs font-bold text-[#00738C] hover:bg-[#D6EAD4]"
+              >
+                <Store className="h-4 w-4" />
+                Chuyển sang Kênh Người bán
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenKyc}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#00738C] bg-[#EFF2D8] py-2.5 text-xs font-bold text-[#00738C] hover:bg-[#D6EAD4]"
+              >
+                <Store className="h-4 w-4" />
+                Đăng ký mở gian hàng 0đ (KYC)
+              </button>
+            )}
           </div>
         </aside>
 
