@@ -19,6 +19,7 @@ export interface AuthUser {
   email: string;
   password: string;
   avatar?: string;
+  ownedArtisanId?: string;
   role: AccountRole;
   roleLabel: string;
   description: string;
