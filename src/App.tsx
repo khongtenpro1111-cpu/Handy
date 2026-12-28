@@ -9,7 +9,7 @@ import {
   INITIAL_ORDERS,
   INITIAL_PRODUCTS,
 } from './data/mockData';
-import { HANDY_ACCOUNTS } from './data/authAccounts';
+import { getRegisteredAccounts, HANDY_ACCOUNTS } from './data/authAccounts';
 import {
   isFirebaseConfigured,
   seedCollectionIfEmpty,
@@ -126,7 +126,8 @@ export function App() {
     try {
       const savedId = localStorage.getItem('handy-active-user-id');
       if (savedId === '__logged_out__') return null;
-      const found = HANDY_ACCOUNTS.find((a) => a.id === savedId) ?? HANDY_ACCOUNTS[0];
+      const allAccounts = [...HANDY_ACCOUNTS, ...getRegisteredAccounts()];
+      const found = allAccounts.find((a) => a.id === savedId) ?? HANDY_ACCOUNTS[0];
       return loadSavedProfile(found);
     } catch {
       return HANDY_ACCOUNTS[0];
