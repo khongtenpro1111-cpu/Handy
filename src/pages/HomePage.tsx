@@ -154,6 +154,11 @@ export const HomePage: React.FC<HomePageProps> = ({
               color={heroColor}
               finish="gloss"
               showPackaging={showPackaging}
+              imageUrl={
+                heroShape === 'frame'
+                  ? 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=900&q=80'
+                  : undefined
+              }
               heightClass="h-[290px] sm:h-[370px] lg:h-[410px]"
             />
 
