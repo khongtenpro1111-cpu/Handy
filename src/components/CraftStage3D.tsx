@@ -60,38 +60,85 @@ function useMaterialProps(finish: GlazeFinish) {
   }, [finish]);
 }
 
+function useArtisanCeramicTexture(finish: GlazeFinish) {
+  return useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    // Neutral white base so Three.js material color tints it accurately
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle hand-thrown pottery wheel horizontal rings
+    for (let y = 0; y < size; y += 3) {
+      const alpha = 0.025 + Math.sin(y * 0.35) * 0.015;
+      ctx.fillStyle = `rgba(20, 35, 38, ${alpha})`;
+      ctx.fillRect(0, y, size, 1);
+    }
+
+    // Natural mineral iron speckles (signature artisan stoneware look)
+    const speckCount = finish === 'matte' ? 420 : finish === 'crackle' ? 320 : 180;
+    let seed = 42;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let i = 0; i < speckCount; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const r = 0.5 + rand() * 1.3;
+      ctx.fillStyle = `rgba(38, 32, 26, ${0.14 + rand() * 0.22})`;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, [finish]);
+}
+
 function CeramicVase({ color, finish }: { color: string; finish: GlazeFinish }) {
   const mat = useMaterialProps(finish);
+  const ceramicTex = useArtisanCeramicTexture(finish);
+
+  // Smooth spline-interpolated tall stoneware bottle vase matching product photography
   const geometry = useMemo(() => {
-    const pts = [
-      new THREE.Vector2(0.0, -1.05),
-      new THREE.Vector2(0.44, -1.05),
-      new THREE.Vector2(0.52, -0.88),
-      new THREE.Vector2(0.76, -0.35),
-      new THREE.Vector2(0.78, 0.12),
-      new THREE.Vector2(0.56, 0.56),
-      new THREE.Vector2(0.32, 0.84),
-      new THREE.Vector2(0.37, 1.06),
-      new THREE.Vector2(0.31, 1.06),
-      new THREE.Vector2(0.26, 0.82),
+    const controlPts = [
+      new THREE.Vector2(0.0, -1.06),
+      new THREE.Vector2(0.46, -1.06),
+      new THREE.Vector2(0.5, -0.92),
+      new THREE.Vector2(0.53, -0.45),
+      new THREE.Vector2(0.54, 0.12),
+      new THREE.Vector2(0.52, 0.44),
+      new THREE.Vector2(0.38, 0.72),
+      new THREE.Vector2(0.22, 0.9),
+      new THREE.Vector2(0.23, 1.06),
+      new THREE.Vector2(0.19, 1.06),
+      new THREE.Vector2(0.18, 0.88),
     ];
-    return new THREE.LatheGeometry(pts, 64);
+    const spline = new THREE.SplineCurve(controlPts);
+    return new THREE.LatheGeometry(spline.getPoints(72), 64);
   }, []);
 
   return (
     <group>
       <mesh geometry={geometry} castShadow receiveShadow>
-        <meshPhysicalMaterial color={color} {...mat} />
+        <meshPhysicalMaterial color={color} map={ceramicTex ?? undefined} {...mat} />
       </mesh>
       {/* Natural unglazed clay foot rim */}
-      <mesh position={[0, -1.03, 0]} castShadow>
-        <cylinderGeometry args={[0.45, 0.43, 0.07, 48]} />
+      <mesh position={[0, -1.05, 0]} castShadow>
+        <cylinderGeometry args={[0.46, 0.44, 0.06, 56]} />
         <meshStandardMaterial color="#C8B097" roughness={0.92} />
-      </mesh>
-      {/* Subtle artisan collar band */}
-      <mesh position={[0, 0.65, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.46, 0.018, 16, 48]} />
-        <meshStandardMaterial color="#EFF2D8" roughness={0.5} />
       </mesh>
     </group>
   );
@@ -99,41 +146,44 @@ function CeramicVase({ color, finish }: { color: string; finish: GlazeFinish }) 
 
 function CeramicTeapot({ color, finish }: { color: string; finish: GlazeFinish }) {
   const mat = useMaterialProps(finish);
+  const ceramicTex = useArtisanCeramicTexture(finish);
   const bodyGeo = useMemo(() => {
-    const pts = [
-      new THREE.Vector2(0.0, -0.68),
-      new THREE.Vector2(0.54, -0.68),
-      new THREE.Vector2(0.84, -0.32),
-      new THREE.Vector2(0.86, 0.12),
-      new THREE.Vector2(0.62, 0.48),
-      new THREE.Vector2(0.42, 0.54),
+    const controlPts = [
+      new THREE.Vector2(0.0, -0.66),
+      new THREE.Vector2(0.52, -0.66),
+      new THREE.Vector2(0.76, -0.42),
+      new THREE.Vector2(0.84, -0.05),
+      new THREE.Vector2(0.74, 0.34),
+      new THREE.Vector2(0.46, 0.54),
+      new THREE.Vector2(0.38, 0.56),
     ];
-    return new THREE.LatheGeometry(pts, 56);
+    const spline = new THREE.SplineCurve(controlPts);
+    return new THREE.LatheGeometry(spline.getPoints(56), 64);
   }, []);
 
   return (
     <group position={[0, -0.05, 0]}>
       <mesh geometry={bodyGeo} castShadow receiveShadow>
-        <meshPhysicalMaterial color={color} {...mat} />
+        <meshPhysicalMaterial color={color} map={ceramicTex ?? undefined} {...mat} />
       </mesh>
       {/* Lid */}
-      <mesh position={[0, 0.54, 0]} castShadow>
-        <cylinderGeometry args={[0.38, 0.43, 0.1, 40]} />
-        <meshPhysicalMaterial color={color} {...mat} />
+      <mesh position={[0, 0.56, 0]} castShadow>
+        <cylinderGeometry args={[0.37, 0.42, 0.09, 48]} />
+        <meshPhysicalMaterial color={color} map={ceramicTex ?? undefined} {...mat} />
       </mesh>
       <mesh position={[0, 0.68, 0]} castShadow>
-        <sphereGeometry args={[0.11, 28, 28]} />
+        <sphereGeometry args={[0.1, 28, 28]} />
         <meshStandardMaterial color="#C8B097" roughness={0.75} />
       </mesh>
       {/* Spout */}
       <mesh position={[0.88, 0.12, 0]} rotation={[0, 0, -0.68]} castShadow>
-        <cylinderGeometry args={[0.08, 0.16, 0.72, 24]} />
-        <meshPhysicalMaterial color={color} {...mat} />
+        <cylinderGeometry args={[0.075, 0.15, 0.72, 28]} />
+        <meshPhysicalMaterial color={color} map={ceramicTex ?? undefined} {...mat} />
       </mesh>
       {/* Handle */}
       <mesh position={[-0.84, 0.02, 0]} rotation={[0, 0, 0.15]} castShadow>
-        <torusGeometry args={[0.36, 0.065, 16, 36, Math.PI * 1.25]} />
-        <meshPhysicalMaterial color={color} {...mat} />
+        <torusGeometry args={[0.36, 0.062, 18, 40, Math.PI * 1.25]} />
+        <meshPhysicalMaterial color={color} map={ceramicTex ?? undefined} {...mat} />
       </mesh>
     </group>
   );
