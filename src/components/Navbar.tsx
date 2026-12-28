@@ -453,36 +453,41 @@ export const Navbar: React.FC<NavbarProps> = ({
       ) : (
         /* Authorized Portal Top Bar (Seller or Admin) */
         <div className="sticky top-0 z-40 border-b border-[#81B0B2]/30 bg-white/95 backdrop-blur-md">
-          <div className="mx-auto flex h-12 max-w-[1280px] items-center justify-between gap-2 px-4 lg:px-6">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D6EAD4] py-1 pl-1.5 pr-3 text-[11px] font-bold text-[#132A2E]">
+          <div className="mx-auto flex h-12 max-w-[1280px] items-center justify-between gap-2 px-3 sm:px-4 lg:px-6">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+              <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-[#D6EAD4] py-1 pl-1.5 pr-2.5 text-[11px] font-bold text-[#132A2E] sm:pr-3">
                 {currentUser?.avatar ? (
                   <img
                     src={currentUser.avatar}
                     alt={currentUser.name}
-                    className="h-5 w-5 rounded-full object-cover"
+                    className="h-5 w-5 shrink-0 rounded-full object-cover"
                   />
                 ) : (
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#00738C]" />
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#00738C]" />
                 )}
-                {currentUser?.name} • {currentUser?.roleLabel}
+                <span className="max-w-[90px] truncate sm:max-w-none">{currentUser?.name}</span>
+                <span className="hidden whitespace-nowrap sm:inline">
+                  • {currentUser?.roleLabel}
+                </span>
               </span>
               <button
                 type="button"
                 onClick={() => setRole('buyer')}
-                className="rounded-full border border-[#81B0B2]/50 bg-[#FAFAF7] px-3 py-1 text-[11px] font-semibold text-[#132A2E] hover:border-[#00738C] hover:text-[#00738C]"
+                className="shrink-0 whitespace-nowrap rounded-full border border-[#81B0B2]/50 bg-[#FAFAF7] px-2.5 py-1 text-[11px] font-semibold text-[#132A2E] hover:border-[#00738C] hover:text-[#00738C] sm:px-3"
               >
-                ← Xem trang Người mua
+                <span className="sm:hidden">← Cửa hàng</span>
+                <span className="hidden sm:inline">← Xem trang Người mua</span>
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               <button
                 type="button"
                 onClick={onLogout}
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#C2410C] hover:bg-[#FFF7ED]"
+                title="Đăng xuất"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-semibold text-[#C2410C] hover:bg-[#FFF7ED] sm:px-2.5"
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-3.5 w-3.5 shrink-0" />
                 <span className="hidden sm:inline">Đăng xuất</span>
               </button>
               <button
@@ -490,7 +495,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={cycleTheme}
                 title={THEME_META[theme].label}
                 aria-label={THEME_META[theme].label}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-[#132A2E] hover:bg-[#EFF2D8] hover:text-[#00738C]"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#132A2E] hover:bg-[#EFF2D8] hover:text-[#00738C]"
               >
                 <ThemeIcon className="h-4 w-4" />
               </button>
