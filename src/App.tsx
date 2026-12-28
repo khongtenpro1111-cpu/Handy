@@ -103,7 +103,27 @@ export function App() {
     },
   ]);
 
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(HANDY_ACCOUNTS[0]);
+  const loadSavedProfile = (user: AuthUser): AuthUser => {
+    try {
+      const raw = localStorage.getItem(`handy-profile-${user.id}`);
+      if (!raw) return user;
+      const saved = JSON.parse(raw) as Partial<AuthUser>;
+      return { ...user, ...saved };
+    } catch {
+      return user;
+    }
+  };
+
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
+    try {
+      const savedId = localStorage.getItem('handy-active-user-id');
+      if (savedId === '__logged_out__') return null;
+      const found = HANDY_ACCOUNTS.find((a) => a.id === savedId) ?? HANDY_ACCOUNTS[0];
+      return loadSavedProfile(found);
+    } catch {
+      return HANDY_ACCOUNTS[0];
+    }
+  });
   const [authModalMode, setAuthModalMode] = useState<'login' | 'kyc' | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [canGoBack, setCanGoBack] = useState<boolean>(false);
@@ -413,6 +433,11 @@ export function App() {
         onOpenAuth={(m) => setAuthModalMode(m)}
         onLogout={() => {
           setCurrentUser(null);
+          try {
+            localStorage.setItem('handy-active-user-id', '__logged_out__');
+          } catch {
+            // ignore storage errors
+          }
           pushNavigation('buyer', 'home', activeProductId, activeArtisanId, null);
           notify('Đã đăng xuất khỏi hệ thống Handy.');
         }}
@@ -533,17 +558,29 @@ export function App() {
               onSwitchToSeller={() => pushNavigation('seller', buyerPage)}
               onOpenKyc={() => setAuthModalMode('kyc')}
               onUpdateProfile={(profile) => {
-                setCurrentUser((prev) =>
-                  prev
-                    ? {
-                        ...prev,
-                        name: profile.name,
-                        email: profile.email,
-                        avatar: profile.avatar,
-                      }
-                    : prev
-                );
-                notify('Đã cập nhật thông tin cá nhân & ảnh đại diện.');
+                setCurrentUser((prev) => {
+                  if (!prev) return prev;
+                  const updated: AuthUser = {
+                    ...prev,
+                    name: profile.name,
+                    email: profile.email,
+                    avatar: profile.avatar,
+                  };
+                  try {
+                    localStorage.setItem(
+                      `handy-profile-${prev.id}`,
+                      JSON.stringify({
+                        name: updated.name,
+                        email: updated.email,
+                        avatar: updated.avatar,
+                      })
+                    );
+                  } catch {
+                    // ignore storage quota errors
+                  }
+                  return updated;
+                });
+                notify('Đã lưu thông tin cá nhân & ảnh đại diện.');
               }}
             />
           )}
@@ -690,15 +727,21 @@ export function App() {
           mode={authModalMode}
           onClose={() => setAuthModalMode(null)}
           onLoginSuccess={(user) => {
-            setCurrentUser(user);
-            if (user.allowedPortals.includes('admin')) {
-              pushNavigation('admin', buyerPage, activeProductId, activeArtisanId, user);
-            } else if (user.allowedPortals.includes('seller')) {
-              pushNavigation('seller', buyerPage, activeProductId, activeArtisanId, user);
-            } else {
-              pushNavigation('buyer', 'home', activeProductId, activeArtisanId, user);
+            const hydrated = loadSavedProfile(user);
+            setCurrentUser(hydrated);
+            try {
+              localStorage.setItem('handy-active-user-id', hydrated.id);
+            } catch {
+              // ignore storage errors
             }
-            notify(`Đã đăng nhập: ${user.name} (${user.roleLabel})`);
+            if (hydrated.allowedPortals.includes('admin')) {
+              pushNavigation('admin', buyerPage, activeProductId, activeArtisanId, hydrated);
+            } else if (hydrated.allowedPortals.includes('seller')) {
+              pushNavigation('seller', buyerPage, activeProductId, activeArtisanId, hydrated);
+            } else {
+              pushNavigation('buyer', 'home', activeProductId, activeArtisanId, hydrated);
+            }
+            notify(`Đã đăng nhập: ${hydrated.name} (${hydrated.roleLabel})`);
           }}
           onSubmitKyc={(app) => {
             setKycList((prev) => [app, ...prev]);
