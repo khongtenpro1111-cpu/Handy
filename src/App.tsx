@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Lock } from 'lucide-react';
 import {
   ARTISANS,
   INITIAL_CLAIMS,
@@ -9,7 +9,10 @@ import {
   INITIAL_ORDERS,
   INITIAL_PRODUCTS,
 } from './data/mockData';
+import { HANDY_ACCOUNTS } from './data/authAccounts';
 import {
+  AuditLogEntry,
+  AuthUser,
   BuyerPage,
   CartItem,
   CraftCategoryId,
@@ -100,11 +103,47 @@ export function App() {
     },
   ]);
 
-  const [userName, setUserName] = useState<string | null>('Nguyễn Thảo Linh');
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(HANDY_ACCOUNTS[0]);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'kyc' | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [canGoBack, setCanGoBack] = useState<boolean>(false);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([
+    {
+      id: 'log-init-1',
+      timestamp: '28/12/2026 • 09:00',
+      actorName: 'Trần Quốc Minh',
+      actorRole: 'Quản trị viên cấp cao',
+      action: 'Khởi tạo cấu hình phân quyền RBAC 3 cấp và quỹ đối soát Escrow 48h.',
+    },
+    {
+      id: 'log-init-2',
+      timestamp: '28/12/2026 • 10:15',
+      actorName: 'Lê Hồng Nhung',
+      actorRole: 'Kiểm duyệt viên KYC & ESG',
+      action: 'Cấp Nhãn Xanh ESG (SDG 8 & 12) cho Hộp Quà Tặng Doanh Nghiệp Xanh.',
+    },
+  ]);
   const historyIndexRef = useRef<number>(0);
+
+  const appendAuditLog = (action: string) => {
+    const now = new Date();
+    const ts = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} • ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    setAuditLogs((prev) => [
+      {
+        id: `log-${Date.now()}`,
+        timestamp: ts,
+        actorName: currentUser?.name ?? 'Hệ thống',
+        actorRole: currentUser?.roleLabel ?? 'Tự động',
+        action,
+      },
+      ...prev,
+    ]);
+  };
+
+  const canAccessPortal = (targetRole: UserRole, user: AuthUser | null = currentUser) => {
+    if (targetRole === 'buyer') return true;
+    return user?.allowedPortals.includes(targetRole) ?? false;
+  };
 
   type NavSnapshot = {
     role: UserRole;
@@ -151,8 +190,20 @@ export function App() {
     nextRole: UserRole,
     nextPage: BuyerPage,
     nextProdId = activeProductId,
-    nextArtId = activeArtisanId
+    nextArtId = activeArtisanId,
+    userOverride?: AuthUser | null
   ) => {
+    const effectiveUser = userOverride !== undefined ? userOverride : currentUser;
+    if (!canAccessPortal(nextRole, effectiveUser)) {
+      notify(
+        nextRole === 'admin'
+          ? 'Bạn không có quyền vào Cổng Quản trị. Vui lòng đăng nhập tài khoản Ban quản trị.'
+          : 'Bạn không có quyền vào Kênh Người bán. Vui lòng đăng nhập tài khoản Nghệ nhân.'
+      );
+      setAuthModalMode('login');
+      return;
+    }
+
     const nextIdx = historyIndexRef.current + 1;
     historyIndexRef.current = nextIdx;
     const snapshot: NavSnapshot = {
@@ -360,7 +411,12 @@ export function App() {
         cartCount={cartCount}
         unreadNotifications={orders.filter((o) => o.status === 'inspecting_48h').length}
         onOpenAuth={(m) => setAuthModalMode(m)}
-        userName={userName}
+        onLogout={() => {
+          setCurrentUser(null);
+          pushNavigation('buyer', 'home', activeProductId, activeArtisanId, null);
+          notify('Đã đăng xuất khỏi hệ thống Handy.');
+        }}
+        currentUser={currentUser}
       />
 
       {/* ROLE 1: BUYER STOREFRONT */}
@@ -435,7 +491,7 @@ export function App() {
               allArtisans={ARTISANS}
               products={products}
               wishlist={wishlist}
-              currentUserName={userName ?? 'Khách hàng Handy'}
+              currentUserName={currentUser?.name ?? 'Khách hàng Handy'}
               onToggleWishlist={handleToggleWishlist}
               onSelectProduct={handleSelectProduct}
               onSelectArtisan={handleSelectArtisan}
@@ -458,7 +514,13 @@ export function App() {
 
           {buyerPage === 'account' && (
             <BuyerAccountPage
-              userName={userName ?? 'Khách hàng Handy'}
+              userName={currentUser?.name ?? 'Khách truy cập Handy'}
+              userRoleLabel={
+                currentUser
+                  ? `${currentUser.roleLabel} • Đã xác thực`
+                  : 'Chưa đăng nhập tài khoản'
+              }
+              canAccessSeller={canAccessPortal('seller')}
               orders={orders}
               wishlistProducts={products.filter((p) => wishlist.includes(p.id))}
               artisans={ARTISANS}
@@ -466,7 +528,8 @@ export function App() {
               onSubmitFragileClaim={handleSubmitFragileClaim}
               onToggleWishlist={handleToggleWishlist}
               onSelectProduct={handleSelectProduct}
-              onSwitchToSeller={() => setRole('seller')}
+              onSwitchToSeller={() => pushNavigation('seller', buyerPage)}
+              onOpenKyc={() => setAuthModalMode('kyc')}
             />
           )}
 
@@ -479,73 +542,148 @@ export function App() {
         </main>
       )}
 
-      {/* ROLE 2: SELLER CENTER */}
-      {role === 'seller' && (
-        <SellerCenterPage
-          artisan={ARTISANS[0]}
-          products={products}
-          orders={orders}
-          onAddProduct={(newProd) => {
-            setProducts((prev) => [newProd, ...prev]);
-            notify(`Đã xuất bản tác phẩm "${newProd.name}" lên sàn Handy`);
-          }}
-          onUpdateOrderStatus={(orderId, status) => {
-            setOrders((prev) =>
-              prev.map((o) =>
-                o.id === orderId
-                  ? {
-                      ...o,
-                      status,
-                      escrowCountdownHours: status === 'inspecting_48h' ? 48 : o.escrowCountdownHours,
-                    }
-                  : o
-              )
-            );
-            notify(`Đã cập nhật trạng thái đơn ${orderId}`);
-          }}
-          onViewPublicStore={() => handleSelectArtisan(ARTISANS[0].id)}
-        />
-      )}
+      {/* ROLE 2: SELLER CENTER (RBAC Guarded) */}
+      {role === 'seller' &&
+        (canAccessPortal('seller') ? (
+          <SellerCenterPage
+            artisan={ARTISANS[0]}
+            products={products}
+            orders={orders}
+            onAddProduct={(newProd) => {
+              setProducts((prev) => [newProd, ...prev]);
+              notify(`Đã xuất bản tác phẩm "${newProd.name}" lên sàn Handy`);
+            }}
+            onUpdateOrderStatus={(orderId, status) => {
+              setOrders((prev) =>
+                prev.map((o) =>
+                  o.id === orderId
+                    ? {
+                        ...o,
+                        status,
+                        escrowCountdownHours:
+                          status === 'inspecting_48h' ? 48 : o.escrowCountdownHours,
+                      }
+                    : o
+                )
+              );
+              notify(`Đã cập nhật trạng thái đơn ${orderId}`);
+            }}
+            onViewPublicStore={() => handleSelectArtisan(ARTISANS[0].id)}
+          />
+        ) : (
+          <div className="mx-auto my-16 max-w-md rounded-3xl border border-[#81B0B2]/45 bg-white p-8 text-center shadow-xs">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#EFF2D8] text-[#00738C]">
+              <Lock className="h-7 w-7" />
+            </span>
+            <h1 className="mt-4 font-display text-xl font-extrabold text-[#132A2E]">
+              403 — Không có quyền truy cập
+            </h1>
+            <p className="mt-2 text-xs leading-relaxed text-[#496267]">
+              Kênh Người bán chỉ dành cho tài khoản <strong>Nghệ nhân / Người bán</strong> đã xác
+              thực.
+            </p>
+            <div className="mt-5 flex justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setAuthModalMode('login')}
+                className="rounded-full bg-[#00738C] px-5 py-2.5 text-xs font-bold text-white"
+              >
+                Đăng nhập tài khoản Nghệ nhân
+              </button>
+              <button
+                type="button"
+                onClick={() => pushNavigation('buyer', 'home')}
+                className="rounded-full border border-[#81B0B2] px-4 py-2.5 text-xs font-semibold text-[#132A2E]"
+              >
+                Về Trang chủ
+              </button>
+            </div>
+          </div>
+        ))}
 
-      {/* ROLE 3: ADMIN PORTAL */}
-      {role === 'admin' && (
-        <AdminPortalPage
-          products={products}
-          orders={orders}
-          kycList={kycList}
-          claims={claims}
-          esgAudits={esgAudits}
-          disputes={disputes}
-          onUpdateKyc={(id, status) => {
-            setKycList((prev) => prev.map((k) => (k.id === id ? { ...k, status } : k)));
-            notify(`Đã cập nhật hồ sơ KYC ${id}`);
-          }}
-          onUpdateClaim={(id, status) => {
-            setClaims((prev) => prev.map((c) => (c.id === id ? { ...c, status } : c)));
-            notify(`Đã xử lý hồ sơ bảo hiểm ${id}`);
-          }}
-          onUpdateEsg={(id, status) => {
-            setEsgAudits((prev) => prev.map((e) => (e.id === id ? { ...e, status } : e)));
-            notify(`Đã cập nhật kiểm duyệt Nhãn Xanh ${id}`);
-          }}
-          onResolveDispute={(id, status) => {
-            setDisputes((prev) => prev.map((d) => (d.id === id ? { ...d, status } : d)));
-            notify(`Đã phán quyết tranh chấp ${id}`);
-          }}
-          onReleaseEscrow={(orderId) => {
-            handleConfirmReceived(orderId);
-          }}
-        />
-      )}
+      {/* ROLE 3: ADMIN PORTAL (RBAC Guarded) */}
+      {role === 'admin' &&
+        (canAccessPortal('admin') && currentUser ? (
+          <AdminPortalPage
+            currentUser={currentUser}
+            products={products}
+            orders={orders}
+            kycList={kycList}
+            claims={claims}
+            esgAudits={esgAudits}
+            disputes={disputes}
+            auditLogs={auditLogs}
+            onUpdateKyc={(id, status) => {
+              setKycList((prev) => prev.map((k) => (k.id === id ? { ...k, status } : k)));
+              appendAuditLog(`Cập nhật hồ sơ KYC ${id} → ${status === 'approved' ? 'Đã duyệt' : 'Từ chối'}`);
+              notify(`Đã cập nhật hồ sơ KYC ${id}`);
+            }}
+            onUpdateClaim={(id, status) => {
+              setClaims((prev) => prev.map((c) => (c.id === id ? { ...c, status } : c)));
+              appendAuditLog(`Xử lý yêu cầu bảo hiểm vỡ hỏng ${id} → ${status}`);
+              notify(`Đã xử lý hồ sơ bảo hiểm ${id}`);
+            }}
+            onUpdateEsg={(id, status) => {
+              setEsgAudits((prev) => prev.map((e) => (e.id === id ? { ...e, status } : e)));
+              appendAuditLog(`Kiểm duyệt Nhãn Xanh ESG ${id} → ${status === 'approved' ? 'Cấp nhãn' : 'Yêu cầu bổ sung'}`);
+              notify(`Đã cập nhật kiểm duyệt Nhãn Xanh ${id}`);
+            }}
+            onResolveDispute={(id, status) => {
+              setDisputes((prev) => prev.map((d) => (d.id === id ? { ...d, status } : d)));
+              appendAuditLog(`Phán quyết tranh chấp Escrow ${id} → ${status}`);
+              notify(`Đã phán quyết tranh chấp ${id}`);
+            }}
+            onReleaseEscrow={(orderId) => {
+              handleConfirmReceived(orderId);
+              appendAuditLog(`Giải ngân thủ công Quỹ Escrow cho đơn hàng ${orderId}`);
+            }}
+          />
+        ) : (
+          <div className="mx-auto my-16 max-w-md rounded-3xl border border-[#81B0B2]/45 bg-white p-8 text-center shadow-xs">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#EFF2D8] text-[#00738C]">
+              <Lock className="h-7 w-7" />
+            </span>
+            <h1 className="mt-4 font-display text-xl font-extrabold text-[#132A2E]">
+              403 — Khu vực chỉ dành cho Ban Quản Trị
+            </h1>
+            <p className="mt-2 text-xs leading-relaxed text-[#496267]">
+              Tài khoản hiện tại không có quyền truy cập Cổng Quản trị Hệ thống. Vui lòng đăng nhập
+              bằng tài khoản <strong>Admin / Kiểm duyệt KYC / CSKH</strong>.
+            </p>
+            <div className="mt-5 flex justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setAuthModalMode('login')}
+                className="rounded-full bg-[#00738C] px-5 py-2.5 text-xs font-bold text-white"
+              >
+                Đăng nhập Ban quản trị
+              </button>
+              <button
+                type="button"
+                onClick={() => pushNavigation('buyer', 'home')}
+                className="rounded-full border border-[#81B0B2] px-4 py-2.5 text-xs font-semibold text-[#132A2E]"
+              >
+                Về Trang chủ
+              </button>
+            </div>
+          </div>
+        ))}
 
       {/* Auth & KYC Modal */}
       {authModalMode && (
         <AuthModal
           mode={authModalMode}
           onClose={() => setAuthModalMode(null)}
-          onLoginSuccess={(name) => {
-            setUserName(name);
-            notify(`Xin chào ${name}, bạn đã đăng nhập vào Handy.`);
+          onLoginSuccess={(user) => {
+            setCurrentUser(user);
+            if (user.allowedPortals.includes('admin')) {
+              pushNavigation('admin', buyerPage, activeProductId, activeArtisanId, user);
+            } else if (user.allowedPortals.includes('seller')) {
+              pushNavigation('seller', buyerPage, activeProductId, activeArtisanId, user);
+            } else {
+              pushNavigation('buyer', 'home', activeProductId, activeArtisanId, user);
+            }
+            notify(`Đã đăng nhập: ${user.name} (${user.roleLabel})`);
           }}
           onSubmitKyc={(app) => {
             setKycList((prev) => [app, ...prev]);
