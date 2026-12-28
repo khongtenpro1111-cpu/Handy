@@ -29,6 +29,7 @@ export const HANDY_ACCOUNTS: AuthUser[] = [
     name: 'Nguyễn Minh Khuê',
     email: 'artisan@handy.vn',
     password: '123456',
+    ownedArtisanId: 'art-minh-khue',
     role: 'seller',
     roleLabel: 'Nghệ nhân / Người bán',
     description: 'Quản lý xưởng Gốm Ven Sông, đăng tác phẩm, lịch chế tác & rút tiền Escrow.',
