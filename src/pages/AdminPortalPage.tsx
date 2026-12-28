@@ -295,45 +295,47 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
       )}
 
       {/* Main Right Workspace */}
-      <div className="flex-1 overflow-x-hidden">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#81B0B2]/35 bg-white px-4 py-3.5 lg:px-6">
-          <div className="flex items-center gap-3">
+      <div className="min-w-0 flex-1 overflow-x-hidden">
+        <header className="sticky top-12 z-30 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#81B0B2]/35 bg-white px-3 py-3 sm:px-4 lg:top-0 lg:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded-lg border border-[#81B0B2]/50 p-2 text-[#132A2E] lg:hidden"
+              className="shrink-0 rounded-lg border border-[#81B0B2]/50 p-2 text-[#132A2E] lg:hidden"
               aria-label="Mở menu quản trị"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div>
-              <h1 className="font-display text-base font-extrabold text-[#132A2E] sm:text-lg">
+            <div className="min-w-0">
+              <h1 className="truncate font-display text-sm font-extrabold text-[#132A2E] sm:text-lg">
                 {MENU_ITEMS.find((m) => m.id === section)?.label}
               </h1>
-              <p className="text-[11px] text-[#496267]">
-                Trạng thái sàn: <span className="font-bold text-[#00738C]">Bình thường</span> •
-                Đối soát Escrow tự động
+              <p className="truncate text-[11px] text-[#496267]">
+                Trạng thái: <span className="font-bold text-[#00738C]">Bình thường</span>
+                <span className="hidden sm:inline"> • Đối soát Escrow tự động</span>
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setProfileModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#81B0B2]/60 bg-[#EFF2D8] px-3.5 py-2 text-xs font-bold text-[#132A2E] hover:border-[#00738C] hover:text-[#00738C]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#81B0B2]/60 bg-[#EFF2D8] px-2.5 py-1.5 text-xs font-bold text-[#132A2E] hover:border-[#00738C] hover:text-[#00738C] sm:px-3.5 sm:py-2"
             >
-              <Pencil className="h-3.5 w-3.5 text-[#00738C]" />
-              Hồ sơ cá nhân
+              <Pencil className="h-3.5 w-3.5 shrink-0 text-[#00738C]" />
+              <span className="sm:hidden">Hồ sơ</span>
+              <span className="hidden sm:inline">Hồ sơ cá nhân</span>
             </button>
             {canExport && (
               <button
                 type="button"
                 onClick={handleExportCsv}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#00738C] px-3.5 py-2 text-xs font-bold text-[#00738C] hover:bg-[#EFF2D8]"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#00738C] px-2.5 py-1.5 text-xs font-bold text-[#00738C] hover:bg-[#EFF2D8] sm:px-3.5 sm:py-2"
               >
-                <Download className="h-3.5 w-3.5" />
-                Xuất CSV
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">CSV</span>
+                <span className="hidden sm:inline">Xuất CSV</span>
               </button>
             )}
           </div>
@@ -357,38 +359,38 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
           {/* 1. DASHBOARD */}
           {section === 'dashboard' && (
             <>
-              <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-                <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-4">
-                  <p className="text-xs text-[#496267]">Tổng doanh số (GMV)</p>
-                  <p className="tabular-nums mt-1 font-display text-xl font-extrabold text-[#00738C]">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+                <div className="min-w-0 rounded-2xl border border-[#81B0B2]/35 bg-white p-3.5 sm:p-4">
+                  <p className="text-[11px] text-[#496267] sm:text-xs">Tổng doanh số (GMV)</p>
+                  <p className="tabular-nums mt-1 break-words font-display text-sm font-extrabold text-[#00738C] sm:text-xl">
                     {formatVND(totalGmv)}
                   </p>
                   <p className="mt-1 text-[11px] font-semibold text-[#97A675]">
                     +24,2% tăng trưởng quý
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-4">
-                  <p className="text-xs text-[#496267]">Tổng nghệ nhân</p>
-                  <p className="tabular-nums mt-1 font-display text-xl font-extrabold text-[#132A2E]">
+                <div className="min-w-0 rounded-2xl border border-[#81B0B2]/35 bg-white p-3.5 sm:p-4">
+                  <p className="text-[11px] text-[#496267] sm:text-xs">Tổng nghệ nhân</p>
+                  <p className="tabular-nums mt-1 font-display text-base font-extrabold text-[#132A2E] sm:text-xl">
                     677 xưởng
                   </p>
                   <p className="mt-1 text-[11px] font-semibold text-[#00738C]">
                     {pendingKyc} hồ sơ chờ duyệt KYC
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[#81B0B2]/35 bg-[#EFF2D8] p-4">
-                  <p className="text-xs text-[#496267]">Tổng quỹ tạm giữ Escrow</p>
-                  <p className="tabular-nums mt-1 font-display text-xl font-extrabold text-[#00738C]">
+                <div className="min-w-0 rounded-2xl border border-[#81B0B2]/35 bg-[#EFF2D8] p-3.5 sm:p-4">
+                  <p className="text-[11px] text-[#496267] sm:text-xs">Tổng quỹ Escrow</p>
+                  <p className="tabular-nums mt-1 break-words font-display text-sm font-extrabold text-[#00738C] sm:text-xl">
                     {formatVND(totalEscrow)}
                   </p>
                   <p className="mt-1 text-[11px] text-[#496267]">An toàn 100% tách biệt dòng tiền</p>
                 </div>
-                <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-4">
-                  <p className="text-xs text-[#496267]">Bảo hiểm vỡ hỏng chờ xử lý</p>
-                  <p className="tabular-nums mt-1 font-display text-xl font-extrabold text-[#C2410C]">
+                <div className="min-w-0 rounded-2xl border border-[#81B0B2]/35 bg-white p-3.5 sm:p-4">
+                  <p className="text-[11px] text-[#496267] sm:text-xs">Bảo hiểm vỡ hỏng</p>
+                  <p className="tabular-nums mt-1 font-display text-base font-extrabold text-[#C2410C] sm:text-xl">
                     {pendingClaims} ca
                   </p>
-                  <p className="mt-1 text-[11px] text-[#496267]">Tỷ lệ vỡ hỏng toàn sàn: 0,42%</p>
+                  <p className="mt-1 text-[11px] text-[#496267]">Tỷ lệ vỡ hỏng: 0,42%</p>
                 </div>
               </div>
 
