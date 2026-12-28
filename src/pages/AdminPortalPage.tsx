@@ -295,8 +295,8 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
       )}
 
       {/* Main Right Workspace */}
-      <div className="min-w-0 flex-1 overflow-x-hidden">
-        <header className="sticky top-12 z-30 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#81B0B2]/35 bg-white px-3 py-3 sm:px-4 lg:top-0 lg:px-6">
+      <div className="min-w-0 flex-1 overflow-x-clip">
+        <header className="flex items-center justify-between gap-2 border-b border-[#81B0B2]/35 bg-white px-3 py-3 sm:px-4 lg:sticky lg:top-0 lg:z-30 lg:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <button
               type="button"
@@ -306,7 +306,7 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h1 className="truncate font-display text-sm font-extrabold text-[#132A2E] sm:text-lg">
                 {MENU_ITEMS.find((m) => m.id === section)?.label}
               </h1>
@@ -321,20 +321,22 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
             <button
               type="button"
               onClick={() => setProfileModalOpen(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#81B0B2]/60 bg-[#EFF2D8] px-2.5 py-1.5 text-xs font-bold text-[#132A2E] hover:border-[#00738C] hover:text-[#00738C] sm:px-3.5 sm:py-2"
+              title="Hồ sơ cá nhân"
+              aria-label="Hồ sơ cá nhân"
+              className="inline-flex h-8 w-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#81B0B2]/60 bg-[#EFF2D8] text-xs font-bold text-[#132A2E] hover:border-[#00738C] hover:text-[#00738C] sm:h-auto sm:w-auto sm:px-3.5 sm:py-2"
             >
               <Pencil className="h-3.5 w-3.5 shrink-0 text-[#00738C]" />
-              <span className="sm:hidden">Hồ sơ</span>
               <span className="hidden sm:inline">Hồ sơ cá nhân</span>
             </button>
             {canExport && (
               <button
                 type="button"
                 onClick={handleExportCsv}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#00738C] px-2.5 py-1.5 text-xs font-bold text-[#00738C] hover:bg-[#EFF2D8] sm:px-3.5 sm:py-2"
+                title="Xuất báo cáo CSV"
+                aria-label="Xuất báo cáo CSV"
+                className="inline-flex h-8 w-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#00738C] text-xs font-bold text-[#00738C] hover:bg-[#EFF2D8] sm:h-auto sm:w-auto sm:px-3.5 sm:py-2"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
-                <span className="sm:hidden">CSV</span>
                 <span className="hidden sm:inline">Xuất CSV</span>
               </button>
             )}
