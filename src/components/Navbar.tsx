@@ -242,9 +242,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                       ? `${currentUser.name} (${currentUser.roleLabel})`
                       : 'Đăng nhập / Đăng ký'
                   }
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#00738C] text-xs font-bold text-white transition-colors hover:bg-[#005A6E]"
+                  className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#00738C] text-xs font-bold text-white transition-colors hover:bg-[#005A6E]"
                 >
-                  {currentUser ? (
+                  {currentUser?.avatar ? (
+                    <img
+                      src={currentUser.avatar}
+                      alt={currentUser.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : currentUser ? (
                     currentUser.name.charAt(0).toUpperCase()
                   ) : (
                     <User className="h-[18px] w-[18px]" />
