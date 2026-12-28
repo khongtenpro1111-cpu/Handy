@@ -11,6 +11,14 @@ import {
 } from './data/mockData';
 import { HANDY_ACCOUNTS } from './data/authAccounts';
 import {
+  isFirebaseConfigured,
+  seedCollectionIfEmpty,
+  subscribeCollection,
+  subscribeUserProfile,
+  upsertDocument,
+  upsertUserProfile,
+} from './lib/firebase';
+import {
   AuditLogEntry,
   AuthUser,
   BuyerPage,
@@ -148,17 +156,58 @@ export function App() {
   const appendAuditLog = (action: string) => {
     const now = new Date();
     const ts = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} • ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    setAuditLogs((prev) => [
-      {
-        id: `log-${Date.now()}`,
-        timestamp: ts,
-        actorName: currentUser?.name ?? 'Hệ thống',
-        actorRole: currentUser?.roleLabel ?? 'Tự động',
-        action,
-      },
-      ...prev,
-    ]);
+    const entry: AuditLogEntry = {
+      id: `log-${Date.now()}`,
+      timestamp: ts,
+      actorName: currentUser?.name ?? 'Hệ thống',
+      actorRole: currentUser?.roleLabel ?? 'Tự động',
+      action,
+    };
+    setAuditLogs((prev) => [entry, ...prev]);
+    void upsertDocument('auditLogs', entry);
   };
+
+  // Real-time Cloud Firestore synchronization across devices (active when VITE_FIREBASE_* is set)
+  useEffect(() => {
+    if (!isFirebaseConfigured) return;
+
+    void seedCollectionIfEmpty('products', INITIAL_PRODUCTS);
+    void seedCollectionIfEmpty('orders', INITIAL_ORDERS);
+    void seedCollectionIfEmpty('kyc', INITIAL_KYC);
+    void seedCollectionIfEmpty('claims', INITIAL_CLAIMS);
+    void seedCollectionIfEmpty('esgAudits', INITIAL_ESG_AUDITS);
+    void seedCollectionIfEmpty('disputes', INITIAL_DISPUTES);
+
+    const unsubs = [
+      subscribeCollection<Product>('products', (list) => setProducts(list)),
+      subscribeCollection<Order>('orders', (list) => setOrders(list)),
+      subscribeCollection<KycApplication>('kyc', (list) => setKycList(list)),
+      subscribeCollection<FragileClaim>('claims', (list) => setClaims(list)),
+      subscribeCollection<EsgAuditItem>('esgAudits', (list) => setEsgAudits(list)),
+      subscribeCollection<DisputeTicket>('disputes', (list) => setDisputes(list)),
+      subscribeCollection<AuditLogEntry>('auditLogs', (list) => setAuditLogs(list)),
+    ];
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured || !currentUser) return;
+    return subscribeUserProfile(currentUser.id, (remote) => {
+      setCurrentUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              name: remote.name ?? prev.name,
+              email: remote.email ?? prev.email,
+              avatar: remote.avatar ?? prev.avatar,
+            }
+          : prev
+      );
+    });
+  }, [currentUser?.id]);
 
   const canAccessPortal = (targetRole: UserRole, user: AuthUser | null = currentUser) => {
     if (targetRole === 'buyer') return true;
@@ -363,6 +412,7 @@ export function App() {
     };
 
     setOrders((prev) => [newOrder, ...prev]);
+    void upsertDocument('orders', newOrder);
     setCart([]);
     notify(`Đơn hàng ${newOrder.id} đã nạp tiền an toàn vào Quỹ Escrow`);
     return newOrder;
@@ -370,9 +420,12 @@ export function App() {
 
   const handleConfirmReceived = (orderId: string) => {
     setOrders((prev) =>
-      prev.map((o) =>
-        o.id === orderId ? { ...o, status: 'completed', escrowHeldAmount: 0 } : o
-      )
+      prev.map((o) => {
+        if (o.id !== orderId) return o;
+        const updated: Order = { ...o, status: 'completed', escrowHeldAmount: 0 };
+        void upsertDocument('orders', updated);
+        return updated;
+      })
     );
     notify(`Đã xác nhận đồng kiểm đơn ${orderId} và giải ngân Escrow cho nghệ nhân.`);
   };
@@ -392,8 +445,14 @@ export function App() {
       status: 'pending',
     };
     setClaims((prev) => [newClaim, ...prev]);
+    void upsertDocument('claims', newClaim);
     setOrders((prev) =>
-      prev.map((o) => (o.id === order.id ? { ...o, status: 'disputed' } : o))
+      prev.map((o) => {
+        if (o.id !== order.id) return o;
+        const updated: Order = { ...o, status: 'disputed' };
+        void upsertDocument('orders', updated);
+        return updated;
+      })
     );
     notify(`Đã gửi hồ sơ bảo hiểm ${newClaim.id} — Escrow tạm giữ chờ giám định.`);
   };
@@ -578,6 +637,11 @@ export function App() {
                   } catch {
                     // ignore storage quota errors
                   }
+                  void upsertUserProfile(prev.id, {
+                    name: updated.name,
+                    email: updated.email,
+                    avatar: updated.avatar,
+                  });
                   return updated;
                 });
                 notify('Đã lưu thông tin cá nhân & ảnh đại diện.');
@@ -603,20 +667,22 @@ export function App() {
             orders={orders}
             onAddProduct={(newProd) => {
               setProducts((prev) => [newProd, ...prev]);
+              void upsertDocument('products', newProd);
               notify(`Đã xuất bản tác phẩm "${newProd.name}" lên sàn Handy`);
             }}
             onUpdateOrderStatus={(orderId, status) => {
               setOrders((prev) =>
-                prev.map((o) =>
-                  o.id === orderId
-                    ? {
-                        ...o,
-                        status,
-                        escrowCountdownHours:
-                          status === 'inspecting_48h' ? 48 : o.escrowCountdownHours,
-                      }
-                    : o
-                )
+                prev.map((o) => {
+                  if (o.id !== orderId) return o;
+                  const updated: Order = {
+                    ...o,
+                    status,
+                    escrowCountdownHours:
+                      status === 'inspecting_48h' ? 48 : o.escrowCountdownHours,
+                  };
+                  void upsertDocument('orders', updated);
+                  return updated;
+                })
               );
               notify(`Đã cập nhật trạng thái đơn ${orderId}`);
             }}
@@ -666,22 +732,50 @@ export function App() {
             disputes={disputes}
             auditLogs={auditLogs}
             onUpdateKyc={(id, status) => {
-              setKycList((prev) => prev.map((k) => (k.id === id ? { ...k, status } : k)));
+              setKycList((prev) =>
+                prev.map((k) => {
+                  if (k.id !== id) return k;
+                  const updated = { ...k, status };
+                  void upsertDocument('kyc', updated);
+                  return updated;
+                })
+              );
               appendAuditLog(`Cập nhật hồ sơ KYC ${id} → ${status === 'approved' ? 'Đã duyệt' : 'Từ chối'}`);
               notify(`Đã cập nhật hồ sơ KYC ${id}`);
             }}
             onUpdateClaim={(id, status) => {
-              setClaims((prev) => prev.map((c) => (c.id === id ? { ...c, status } : c)));
+              setClaims((prev) =>
+                prev.map((c) => {
+                  if (c.id !== id) return c;
+                  const updated = { ...c, status };
+                  void upsertDocument('claims', updated);
+                  return updated;
+                })
+              );
               appendAuditLog(`Xử lý yêu cầu bảo hiểm vỡ hỏng ${id} → ${status}`);
               notify(`Đã xử lý hồ sơ bảo hiểm ${id}`);
             }}
             onUpdateEsg={(id, status) => {
-              setEsgAudits((prev) => prev.map((e) => (e.id === id ? { ...e, status } : e)));
+              setEsgAudits((prev) =>
+                prev.map((e) => {
+                  if (e.id !== id) return e;
+                  const updated = { ...e, status };
+                  void upsertDocument('esgAudits', updated);
+                  return updated;
+                })
+              );
               appendAuditLog(`Kiểm duyệt Nhãn Xanh ESG ${id} → ${status === 'approved' ? 'Cấp nhãn' : 'Yêu cầu bổ sung'}`);
               notify(`Đã cập nhật kiểm duyệt Nhãn Xanh ${id}`);
             }}
             onResolveDispute={(id, status) => {
-              setDisputes((prev) => prev.map((d) => (d.id === id ? { ...d, status } : d)));
+              setDisputes((prev) =>
+                prev.map((d) => {
+                  if (d.id !== id) return d;
+                  const updated = { ...d, status };
+                  void upsertDocument('disputes', updated);
+                  return updated;
+                })
+              );
               appendAuditLog(`Phán quyết tranh chấp Escrow ${id} → ${status}`);
               notify(`Đã phán quyết tranh chấp ${id}`);
             }}
@@ -745,6 +839,7 @@ export function App() {
           }}
           onSubmitKyc={(app) => {
             setKycList((prev) => [app, ...prev]);
+            void upsertDocument('kyc', app);
             notify(`Đã tiếp nhận hồ sơ KYC cho xưởng ${app.studioName}`);
           }}
         />
