@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
   Clock,
   Heart,
+  MapPin,
   Package,
+  Pencil,
+  Phone,
   ShieldCheck,
   Store,
   Upload,
@@ -14,8 +17,17 @@ import { Artisan, Order, Product } from '../types';
 import { formatVND } from '../data/mockData';
 import { ProductCard } from '../components/ProductCard';
 
+export interface BuyerProfileData {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  deliveryNote: string;
+}
+
 interface BuyerAccountPageProps {
   userName: string;
+  userEmail: string;
   userRoleLabel: string;
   canAccessSeller: boolean;
   orders: Order[];
@@ -27,6 +39,7 @@ interface BuyerAccountPageProps {
   onSelectProduct: (p: Product) => void;
   onSwitchToSeller: () => void;
   onOpenKyc: () => void;
+  onUpdateProfile: (profile: BuyerProfileData) => void;
 }
 
 const STATUS_LABEL: Record<Order['status'], { text: string; tone: string }> = {
@@ -40,6 +53,7 @@ const STATUS_LABEL: Record<Order['status'], { text: string; tone: string }> = {
 
 export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
   userName,
+  userEmail,
   userRoleLabel,
   canAccessSeller,
   orders,
@@ -51,10 +65,42 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
   onSelectProduct,
   onSwitchToSeller,
   onOpenKyc,
+  onUpdateProfile,
 }) => {
   const [tab, setTab] = useState<'orders' | 'wishlist' | 'profile'>('orders');
   const [claimOrder, setClaimOrder] = useState<Order | null>(null);
   const [claimReason, setClaimReason] = useState('');
+
+  // Editable personal profile & address state
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [profileName, setProfileName] = useState(userName);
+  const [profileEmail, setProfileEmail] = useState(userEmail);
+  const [profilePhone, setProfilePhone] = useState('0912 345 678');
+  const [profileAddress, setProfileAddress] = useState(
+    '42 Trần Hưng Đạo, Quận Hoàn Kiếm, Hà Nội'
+  );
+  const [profileNote, setProfileNote] = useState('Gọi trước 15 phút khi giao hàng đồng kiểm');
+  const [profileSaved, setProfileSaved] = useState(false);
+
+  useEffect(() => {
+    setProfileName(userName);
+    setProfileEmail(userEmail);
+  }, [userName, userEmail]);
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profileName.trim() || !profileEmail.trim()) return;
+    onUpdateProfile({
+      name: profileName.trim(),
+      email: profileEmail.trim(),
+      phone: profilePhone.trim(),
+      address: profileAddress.trim(),
+      deliveryNote: profileNote.trim(),
+    });
+    setIsEditingProfile(false);
+    setProfileSaved(true);
+    window.setTimeout(() => setProfileSaved(false), 3000);
+  };
 
   const handleClaimSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -249,25 +295,152 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
 
           {tab === 'profile' && (
             <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-6">
-              <h2 className="font-display text-lg font-extrabold text-[#132A2E]">
-                Thông tin cá nhân &amp; Sổ địa chỉ
-              </h2>
-              <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-                <div className="rounded-xl bg-[#FAFAF7] p-4">
-                  <p className="text-xs text-[#496267]">Họ và tên</p>
-                  <p className="mt-1 font-bold text-[#132A2E]">{userName}</p>
-                </div>
-                <div className="rounded-xl bg-[#FAFAF7] p-4">
-                  <p className="text-xs text-[#496267]">Email tài khoản</p>
-                  <p className="mt-1 font-bold text-[#132A2E]">thaolinh.craft@handy.vn</p>
-                </div>
-                <div className="rounded-xl bg-[#FAFAF7] p-4 sm:col-span-2">
-                  <p className="text-xs text-[#496267]">Địa chỉ mặc định nhận hàng đồng kiểm</p>
-                  <p className="mt-1 font-bold text-[#132A2E]">
-                    42 Trần Hưng Đạo, Quận Hoàn Kiếm, Hà Nội
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-lg font-extrabold text-[#132A2E]">
+                    Thông tin cá nhân &amp; Sổ địa chỉ
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#496267]">
+                    Cập nhật họ tên, số điện thoại và địa chỉ mặc định để nhận hàng đồng kiểm thuận
+                    tiện.
                   </p>
                 </div>
+                {!isEditingProfile && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEditingProfile(true);
+                      setProfileSaved(false);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#00738C] bg-[#EFF2D8] px-4 py-2 text-xs font-bold text-[#00738C] transition-colors hover:bg-[#00738C] hover:text-white"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    Chỉnh sửa thông tin
+                  </button>
+                )}
               </div>
+
+              {profileSaved && (
+                <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#D6EAD4] px-4 py-2.5 text-xs font-semibold text-[#132A2E]">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00738C]" />
+                  Đã lưu thay đổi thông tin cá nhân thành công.
+                </div>
+              )}
+
+              {isEditingProfile ? (
+                <form onSubmit={handleSaveProfile} className="mt-5 space-y-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#496267]">
+                        Họ và tên
+                      </label>
+                      <input
+                        required
+                        type="text"
+                        value={profileName}
+                        onChange={(e) => setProfileName(e.target.value)}
+                        className="w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-2.5 text-sm text-[#132A2E] focus:border-[#00738C] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#496267]">
+                        Số điện thoại
+                      </label>
+                      <input
+                        required
+                        type="tel"
+                        value={profilePhone}
+                        onChange={(e) => setProfilePhone(e.target.value)}
+                        className="w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-2.5 text-sm text-[#132A2E] focus:border-[#00738C] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-xs font-semibold text-[#496267]">
+                        Email tài khoản
+                      </label>
+                      <input
+                        required
+                        type="email"
+                        value={profileEmail}
+                        onChange={(e) => setProfileEmail(e.target.value)}
+                        className="w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-2.5 text-sm text-[#132A2E] focus:border-[#00738C] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-xs font-semibold text-[#496267]">
+                        Địa chỉ mặc định nhận hàng đồng kiểm
+                      </label>
+                      <input
+                        required
+                        type="text"
+                        value={profileAddress}
+                        onChange={(e) => setProfileAddress(e.target.value)}
+                        className="w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-2.5 text-sm text-[#132A2E] focus:border-[#00738C] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-xs font-semibold text-[#496267]">
+                        Ghi chú giao hàng mặc định
+                      </label>
+                      <input
+                        type="text"
+                        value={profileNote}
+                        onChange={(e) => setProfileNote(e.target.value)}
+                        placeholder="Ví dụ: Giao giờ hành chính, gọi trước khi đến..."
+                        className="w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-2.5 text-sm text-[#132A2E] focus:border-[#00738C] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap justify-end gap-2.5 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileName(userName);
+                        setProfileEmail(userEmail);
+                        setIsEditingProfile(false);
+                      }}
+                      className="rounded-full border border-[#81B0B2] px-5 py-2.5 text-xs font-semibold text-[#132A2E] hover:bg-[#EFF2D8]"
+                    >
+                      Hủy
+                    </button>
+                    <button
+                      type="submit"
+                      className="rounded-full bg-[#00738C] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#005A6E]"
+                    >
+                      Lưu thay đổi
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+                  <div className="rounded-xl bg-[#FAFAF7] p-4">
+                    <p className="text-xs text-[#496267]">Họ và tên</p>
+                    <p className="mt-1 font-bold text-[#132A2E]">{profileName}</p>
+                  </div>
+                  <div className="rounded-xl bg-[#FAFAF7] p-4">
+                    <p className="flex items-center gap-1 text-xs text-[#496267]">
+                      <Phone className="h-3 w-3 text-[#81B0B2]" />
+                      Số điện thoại
+                    </p>
+                    <p className="tabular-nums mt-1 font-bold text-[#132A2E]">{profilePhone}</p>
+                  </div>
+                  <div className="rounded-xl bg-[#FAFAF7] p-4 sm:col-span-2">
+                    <p className="text-xs text-[#496267]">Email tài khoản</p>
+                    <p className="mt-1 font-bold text-[#132A2E]">{profileEmail}</p>
+                  </div>
+                  <div className="rounded-xl bg-[#FAFAF7] p-4 sm:col-span-2">
+                    <p className="flex items-center gap-1 text-xs text-[#496267]">
+                      <MapPin className="h-3.5 w-3.5 text-[#00738C]" />
+                      Địa chỉ mặc định nhận hàng đồng kiểm
+                    </p>
+                    <p className="mt-1 font-bold text-[#132A2E]">{profileAddress}</p>
+                    {profileNote && (
+                      <p className="mt-1 text-xs text-[#496267]">Ghi chú: {profileNote}</p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
