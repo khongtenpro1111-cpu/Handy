@@ -1,4 +1,4 @@
-import React, { Component, Suspense, useMemo, useRef } from 'react';
+import React, { Component, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows, Float, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -11,6 +11,7 @@ interface CraftStage3DProps {
   finish: GlazeFinish;
   showPackaging?: boolean;
   engravingText?: string;
+  imageUrl?: string;
   heightClass?: string;
   compact?: boolean;
 }
@@ -206,32 +207,97 @@ function CeramicMug({ color, finish }: { color: string; finish: GlazeFinish }) {
   );
 }
 
-function WatercolorFrame({ color, finish }: { color: string; finish: GlazeFinish }) {
+function WatercolorFrame({
+  color,
+  finish,
+  imageUrl,
+}: {
+  color: string;
+  finish: GlazeFinish;
+  imageUrl?: string;
+}) {
   const mat = useMaterialProps(finish);
+  const [texture, setTexture] = useState<THREE.Texture | null>(null);
+
+  useEffect(() => {
+    if (!imageUrl) {
+      setTexture(null);
+      return;
+    }
+    let cancelled = false;
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin('anonymous');
+    loader.load(
+      imageUrl,
+      (loaded) => {
+        if (cancelled) {
+          loaded.dispose();
+          return;
+        }
+        loaded.colorSpace = THREE.SRGBColorSpace;
+        loaded.needsUpdate = true;
+        setTexture(loaded);
+      },
+      undefined,
+      () => {
+        if (!cancelled) setTexture(null);
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [imageUrl]);
+
   return (
-    <group rotation={[0, -0.25, 0]}>
+    <group rotation={[0, -0.22, 0]}>
       {/* Wooden outer frame */}
       <mesh castShadow receiveShadow>
-        <boxGeometry args={[1.55, 1.95, 0.12]} />
-        <meshStandardMaterial color="#9C7A56" roughness={0.78} />
+        <boxGeometry args={[1.62, 2.02, 0.13]} />
+        <meshStandardMaterial color="#8B6846" roughness={0.74} />
+      </mesh>
+      {/* Back wooden board */}
+      <mesh position={[0, 0, -0.068]}>
+        <planeGeometry args={[1.56, 1.96]} />
+        <meshStandardMaterial color="#6D5136" roughness={0.85} />
       </mesh>
       {/* Dó paper mat */}
-      <mesh position={[0, 0, 0.065]}>
-        <planeGeometry args={[1.32, 1.72]} />
-        <meshStandardMaterial color="#EFF2D8" roughness={0.92} />
+      <mesh position={[0, 0, 0.068]}>
+        <planeGeometry args={[1.38, 1.78]} />
+        <meshStandardMaterial color="#F6F4EA" roughness={0.92} />
       </mesh>
-      {/* Minimal watercolor landscape blocks */}
-      <mesh position={[0, 0.16, 0.072]}>
-        <planeGeometry args={[1.05, 0.72]} />
-        <meshPhysicalMaterial color={color} {...mat} />
-      </mesh>
-      <mesh position={[-0.18, -0.35, 0.075]}>
-        <circleGeometry args={[0.26, 36]} />
-        <meshStandardMaterial color="#97A675" roughness={0.8} />
-      </mesh>
-      <mesh position={[0.24, -0.44, 0.074]}>
-        <planeGeometry args={[0.48, 0.34]} />
-        <meshStandardMaterial color="#81B0B2" roughness={0.82} />
+      {/* Actual product artwork texture (or fallback pigment composition) */}
+      {texture ? (
+        <mesh position={[0, 0, 0.075]}>
+          <planeGeometry args={[1.18, 1.54]} />
+          <meshStandardMaterial map={texture} roughness={0.62} />
+        </mesh>
+      ) : (
+        <>
+          <mesh position={[0, 0.16, 0.075]}>
+            <planeGeometry args={[1.05, 0.72]} />
+            <meshPhysicalMaterial color={color} {...mat} />
+          </mesh>
+          <mesh position={[-0.18, -0.35, 0.078]}>
+            <circleGeometry args={[0.26, 36]} />
+            <meshStandardMaterial color="#97A675" roughness={0.8} />
+          </mesh>
+          <mesh position={[0.24, -0.44, 0.077]}>
+            <planeGeometry args={[0.48, 0.34]} />
+            <meshStandardMaterial color="#81B0B2" roughness={0.82} />
+          </mesh>
+        </>
+      )}
+      {/* Subtle anti-glare glass overlay */}
+      <mesh position={[0, 0, 0.082]}>
+        <planeGeometry args={[1.38, 1.78]} />
+        <meshPhysicalMaterial
+          color="#FFFFFF"
+          transparent
+          opacity={0.08}
+          roughness={0.12}
+          clearcoat={0.6}
+          depthWrite={false}
+        />
       </mesh>
     </group>
   );
@@ -284,11 +350,13 @@ function CraftScene({
   color,
   finish,
   showPackaging,
+  imageUrl,
 }: {
   shape: CraftShape3D;
   color: string;
   finish: GlazeFinish;
   showPackaging: boolean;
+  imageUrl?: string;
 }) {
   const turnRef = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
@@ -310,7 +378,9 @@ function CraftScene({
           {shape === 'teapot' && <CeramicTeapot color={color} finish={finish} />}
           {shape === 'lamp' && <WoodenLamp color={color} finish={finish} />}
           {shape === 'mug' && <CeramicMug color={color} finish={finish} />}
-          {shape === 'frame' && <WatercolorFrame color={color} finish={finish} />}
+          {shape === 'frame' && (
+            <WatercolorFrame color={color} finish={finish} imageUrl={imageUrl} />
+          )}
           <ThreeLayerPackaging visible={showPackaging} />
         </group>
       </Float>
@@ -339,6 +409,7 @@ export const CraftStage3D: React.FC<CraftStage3DProps> = ({
   finish,
   showPackaging = false,
   engravingText,
+  imageUrl,
   heightClass = 'h-[360px] lg:h-[430px]',
   compact = false,
 }) => {
@@ -360,6 +431,7 @@ export const CraftStage3D: React.FC<CraftStage3DProps> = ({
               color={color}
               finish={finish}
               showPackaging={showPackaging}
+              imageUrl={imageUrl}
             />
           </Canvas>
         </Suspense>
