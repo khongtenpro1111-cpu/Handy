@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  Camera,
   CheckCircle2,
   Clock,
   Heart,
@@ -10,6 +11,7 @@ import {
   Phone,
   ShieldCheck,
   Store,
+  Trash2,
   Upload,
   User,
 } from 'lucide-react';
@@ -23,11 +25,13 @@ export interface BuyerProfileData {
   phone: string;
   address: string;
   deliveryNote: string;
+  avatar?: string;
 }
 
 interface BuyerAccountPageProps {
   userName: string;
   userEmail: string;
+  userAvatar?: string;
   userRoleLabel: string;
   canAccessSeller: boolean;
   orders: Order[];
@@ -54,6 +58,7 @@ const STATUS_LABEL: Record<Order['status'], { text: string; tone: string }> = {
 export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
   userName,
   userEmail,
+  userAvatar,
   userRoleLabel,
   canAccessSeller,
   orders,
@@ -75,6 +80,7 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [profileName, setProfileName] = useState(userName);
   const [profileEmail, setProfileEmail] = useState(userEmail);
+  const [profileAvatar, setProfileAvatar] = useState<string | undefined>(userAvatar);
   const [profilePhone, setProfilePhone] = useState('0912 345 678');
   const [profileAddress, setProfileAddress] = useState(
     '42 Trần Hưng Đạo, Quận Hoàn Kiếm, Hà Nội'
@@ -85,7 +91,32 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
   useEffect(() => {
     setProfileName(userName);
     setProfileEmail(userEmail);
-  }, [userName, userEmail]);
+    setProfileAvatar(userAvatar);
+  }, [userName, userEmail, userAvatar]);
+
+  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>, autoSave = false) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        const nextAvatar = reader.result;
+        setProfileAvatar(nextAvatar);
+        if (autoSave) {
+          onUpdateProfile({
+            name: profileName.trim() || userName,
+            email: profileEmail.trim() || userEmail,
+            phone: profilePhone.trim(),
+            address: profileAddress.trim(),
+            deliveryNote: profileNote.trim(),
+            avatar: nextAvatar,
+          });
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,6 +127,7 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
       phone: profilePhone.trim(),
       address: profileAddress.trim(),
       deliveryNote: profileNote.trim(),
+      avatar: profileAvatar,
     });
     setIsEditingProfile(false);
     setProfileSaved(true);
@@ -117,11 +149,31 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
         <aside className="space-y-4 lg:col-span-3">
           <div className="rounded-2xl border border-[#81B0B2]/40 bg-white p-5">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#00738C] font-display text-lg font-extrabold text-white">
-                {userName.charAt(0).toUpperCase()}
-              </div>
-              <div>
-                <h1 className="text-sm font-bold text-[#132A2E]">{userName}</h1>
+              <label
+                title="Đổi ảnh đại diện"
+                className="group relative flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-[#00738C] font-display text-lg font-extrabold text-white"
+              >
+                {profileAvatar ? (
+                  <img
+                    src={profileAvatar}
+                    alt={userName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  userName.charAt(0).toUpperCase()
+                )}
+                <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
+                  <Camera className="h-4 w-4 text-white" />
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleAvatarUpload(e, true)}
+                />
+              </label>
+              <div className="min-w-0">
+                <h1 className="truncate text-sm font-bold text-[#132A2E]">{userName}</h1>
                 <p className="text-xs text-[#496267]">{userRoleLabel}</p>
               </div>
             </div>
@@ -329,6 +381,50 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
 
               {isEditingProfile ? (
                 <form onSubmit={handleSaveProfile} className="mt-5 space-y-4">
+                  {/* Avatar Upload Block */}
+                  <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[#81B0B2]/35 bg-[#FAFAF7] p-4">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#00738C] font-display text-2xl font-extrabold text-white ring-4 ring-white shadow-xs">
+                      {profileAvatar ? (
+                        <img
+                          src={profileAvatar}
+                          alt={profileName}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        (profileName || userName).charAt(0).toUpperCase()
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-[#132A2E]">Ảnh đại diện</p>
+                      <p className="mt-0.5 text-[11px] text-[#496267]">
+                        Hỗ trợ JPG, PNG, WebP. Ảnh sẽ hiển thị đồng bộ trên thanh tiêu đề và đánh
+                        giá.
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#00738C] bg-white px-3.5 py-1.5 text-xs font-bold text-[#00738C] transition-colors hover:bg-[#EFF2D8]">
+                          <Camera className="h-3.5 w-3.5" />
+                          Tải ảnh lên
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handleAvatarUpload(e, false)}
+                          />
+                        </label>
+                        {profileAvatar && (
+                          <button
+                            type="button"
+                            onClick={() => setProfileAvatar(undefined)}
+                            className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-[#C2410C] hover:bg-[#FFF7ED]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Xóa ảnh
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-[#496267]">
@@ -398,6 +494,7 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
                       onClick={() => {
                         setProfileName(userName);
                         setProfileEmail(userEmail);
+                        setProfileAvatar(userAvatar);
                         setIsEditingProfile(false);
                       }}
                       className="rounded-full border border-[#81B0B2] px-5 py-2.5 text-xs font-semibold text-[#132A2E] hover:bg-[#EFF2D8]"
