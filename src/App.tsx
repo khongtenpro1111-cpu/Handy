@@ -11,6 +11,7 @@ import {
 } from './data/mockData';
 import { getRegisteredAccounts, HANDY_ACCOUNTS } from './data/authAccounts';
 import {
+  deleteDocument,
   isFirebaseConfigured,
   seedCollectionIfEmpty,
   subscribeCollection,
@@ -714,6 +715,18 @@ export function App() {
               setProducts((prev) => [newProd, ...prev]);
               void upsertDocument('products', newProd);
               notify(`Đã xuất bản tác phẩm "${newProd.name}" lên sàn Handy`);
+            }}
+            onUpdateProduct={(updatedProd) => {
+              setProducts((prev) =>
+                prev.map((p) => (p.id === updatedProd.id ? updatedProd : p))
+              );
+              void upsertDocument('products', updatedProd);
+              notify(`Đã cập nhật tác phẩm "${updatedProd.name}"`);
+            }}
+            onDeleteProduct={(productId) => {
+              setProducts((prev) => prev.filter((p) => p.id !== productId));
+              void deleteDocument('products', productId);
+              notify('Đã xóa tác phẩm khỏi gian hàng');
             }}
             onUpdateOrderStatus={(orderId, status) => {
               setOrders((prev) =>
