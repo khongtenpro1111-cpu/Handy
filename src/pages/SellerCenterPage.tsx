@@ -9,6 +9,7 @@ import {
   Leaf,
   PackageCheck,
   Paintbrush,
+  Pencil,
   Plus,
   ShieldCheck,
   Trash2,
@@ -20,6 +21,7 @@ import {
 import { Artisan, CraftCategoryId, Order, Product } from '../types';
 import { CATEGORY_META, formatVND } from '../data/mockData';
 import { BrandLogo } from '../components/BrandLogo';
+import { EditStudioModal } from '../components/EditStudioModal';
 
 interface SellerCenterPageProps {
   artisan: Artisan;
@@ -27,6 +29,7 @@ interface SellerCenterPageProps {
   orders: Order[];
   onAddProduct: (product: Product) => void;
   onUpdateOrderStatus: (orderId: string, status: Order['status']) => void;
+  onUpdateArtisan: (updated: Artisan) => void;
   onViewPublicStore: () => void;
 }
 
@@ -38,11 +41,13 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
   orders,
   onAddProduct,
   onUpdateOrderStatus,
+  onUpdateArtisan,
   onViewPublicStore,
 }) => {
   const [tab, setTab] = useState<SellerTab>('products');
   const [customPaused, setCustomPaused] = useState(false);
   const [showNewModal, setShowNewModal] = useState(false);
+  const [showEditProfileModal, setShowEditProfileModal] = useState(false);
 
   // New Product Form with Craft Story Template Builder (Zero AI wording)
   const [pName, setPName] = useState('');
@@ -200,11 +205,19 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowEditProfileModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#00738C] bg-[#EFF2D8] px-3.5 py-2 text-xs font-bold text-[#00738C] hover:bg-[#D6EAD4]"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              Chỉnh sửa hồ sơ
+            </button>
             <button
               type="button"
               onClick={onViewPublicStore}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#81B0B2] bg-white px-4 py-2 text-xs font-bold text-[#132A2E] hover:bg-[#EFF2D8]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#81B0B2] bg-white px-3.5 py-2 text-xs font-bold text-[#132A2E] hover:bg-[#EFF2D8]"
             >
               <ExternalLink className="h-3.5 w-3.5 text-[#00738C]" />
               Xem gian hàng công khai
@@ -636,6 +649,15 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
           </div>
         )}
       </div>
+
+      {/* Edit Studio Profile Modal */}
+      {showEditProfileModal && (
+        <EditStudioModal
+          artisan={artisan}
+          onClose={() => setShowEditProfileModal(false)}
+          onSave={onUpdateArtisan}
+        />
+      )}
 
       {/* New Product Modal — with Craft Story Template Builder (Zero AI wording) */}
       {showNewModal && (
