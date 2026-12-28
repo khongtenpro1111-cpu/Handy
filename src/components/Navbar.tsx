@@ -101,9 +101,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           ref={menuRef}
           className="sticky top-0 z-40 border-b border-[#81B0B2]/30 bg-white/95 backdrop-blur-md"
         >
-          <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4 lg:h-[68px] lg:gap-4 lg:px-6">
+          <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-1.5 px-2.5 sm:gap-3 sm:px-4 lg:h-[68px] lg:gap-4 lg:px-6">
             {/* Mobile Menu Button + Logo */}
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               <button
                 type="button"
                 onClick={() => {
@@ -112,7 +112,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 aria-label={mobileNavOpen ? 'Đóng menu' : 'Mở menu điều hướng'}
                 aria-expanded={mobileNavOpen}
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-[#132A2E] transition-colors hover:bg-[#EFF2D8] hover:text-[#00738C] lg:hidden"
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-[#132A2E] transition-colors hover:bg-[#EFF2D8] hover:text-[#00738C] sm:h-9 sm:w-9 lg:hidden"
               >
                 {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
@@ -172,7 +172,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </nav>
 
             {/* Right Controls: Mobile Search Icon + Authorized Portal Pill + Theme + Cart + Bell + Account */}
-            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
               {/* Mobile Search Icon Button (< sm) */}
               <button
                 type="button"
@@ -182,13 +182,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setAccountMenuOpen(false);
                 }}
                 aria-label="Tìm kiếm"
-                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors sm:hidden ${
+                className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors sm:hidden ${
                   mobileSearchOpen
                     ? 'bg-[#D6EAD4] text-[#00738C]'
                     : 'text-[#132A2E] hover:bg-[#EFF2D8] hover:text-[#00738C]'
                 }`}
               >
-                <Search className="h-[18px] w-[18px]" />
+                <Search className="h-[17px] w-[17px]" />
               </button>
               {canSeller && (
                 <button
@@ -218,9 +218,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={cycleTheme}
                 title={THEME_META[theme].label}
                 aria-label={THEME_META[theme].label}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[#132A2E] transition-colors hover:bg-[#EFF2D8] hover:text-[#00738C]"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[#132A2E] transition-colors hover:bg-[#EFF2D8] hover:text-[#00738C] sm:h-9 sm:w-9"
               >
-                <ThemeIcon className="h-[18px] w-[18px]" />
+                <ThemeIcon className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
               </button>
 
               {/* Cart Icon */}
@@ -242,17 +242,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => navigateBuyer('account')}
-                className="relative flex h-9 w-9 items-center justify-center rounded-full text-[#132A2E] transition-colors hover:bg-[#EFF2D8] hover:text-[#00738C]"
+                className="relative flex h-8 w-8 items-center justify-center rounded-full text-[#132A2E] transition-colors hover:bg-[#EFF2D8] hover:text-[#00738C] sm:h-9 sm:w-9"
                 aria-label="Thông báo"
               >
-                <Bell className="h-[18px] w-[18px]" />
+                <Bell className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
                 {unreadNotifications > 0 && (
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#00738C]" />
+                  <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#00738C] sm:right-1.5 sm:top-1.5" />
                 )}
               </button>
 
               {/* Single Account / Auth Icon */}
-              <div className="relative">
+              <div className="relative ml-0.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -265,7 +265,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       ? `${currentUser.name} (${currentUser.roleLabel})`
                       : 'Đăng nhập / Đăng ký'
                   }
-                  className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#00738C] text-xs font-bold text-white transition-colors hover:bg-[#005A6E]"
+                  className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#00738C] text-xs font-bold text-white transition-colors hover:bg-[#005A6E] sm:h-9 sm:w-9"
                 >
                   {currentUser?.avatar ? (
                     <img
