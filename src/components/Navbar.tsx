@@ -310,17 +310,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                       Tài khoản &amp; Đơn hàng
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAccountMenuOpen(false);
-                        onOpenAuth('login');
-                      }}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#132A2E] hover:bg-[#EFF2D8]"
-                    >
-                      <LogIn className="h-4 w-4 text-[#00738C]" />
-                      {currentUser ? 'Đổi tài khoản phân quyền' : 'Đăng nhập'}
-                    </button>
+                    {!currentUser && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          onOpenAuth('login');
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#132A2E] hover:bg-[#EFF2D8]"
+                      >
+                        <LogIn className="h-4 w-4 text-[#00738C]" />
+                        Đăng nhập
+                      </button>
+                    )}
 
                     {!canSeller && !canAdmin && (
                       <button
@@ -413,13 +415,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => onOpenAuth('login')}
-                className="rounded-full border border-[#81B0B2]/50 px-3 py-1 text-[11px] font-semibold text-[#132A2E] hover:bg-[#EFF2D8]"
-              >
-                Đổi tài khoản
-              </button>
               <button
                 type="button"
                 onClick={onLogout}
