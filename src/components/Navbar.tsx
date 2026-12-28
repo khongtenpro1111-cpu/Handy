@@ -455,8 +455,16 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="sticky top-0 z-40 border-b border-[#81B0B2]/30 bg-white/95 backdrop-blur-md">
           <div className="mx-auto flex h-12 max-w-[1280px] items-center justify-between gap-2 px-4 lg:px-6">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D6EAD4] px-3 py-1 text-[11px] font-bold text-[#132A2E]">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#00738C]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D6EAD4] py-1 pl-1.5 pr-3 text-[11px] font-bold text-[#132A2E]">
+                {currentUser?.avatar ? (
+                  <img
+                    src={currentUser.avatar}
+                    alt={currentUser.name}
+                    className="h-5 w-5 rounded-full object-cover"
+                  />
+                ) : (
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#00738C]" />
+                )}
                 {currentUser?.name} • {currentUser?.roleLabel}
               </span>
               <button
