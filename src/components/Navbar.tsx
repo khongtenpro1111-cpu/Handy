@@ -295,7 +295,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                     ) : (
                       <div className="border-b border-[#EFF2D8] px-3 py-2">
                         <p className="text-xs font-bold text-[#132A2E]">Khách truy cập</p>
-                        <p className="text-[11px] text-[#496267]">Đăng nhập để phân quyền tài khoản</p>
                       </div>
                     )}
 
