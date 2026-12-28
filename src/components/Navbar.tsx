@@ -5,6 +5,7 @@ import {
   Compass,
   Home,
   LogIn,
+  Menu,
   Monitor,
   Moon,
   Paintbrush,
@@ -13,6 +14,7 @@ import {
   Store,
   Sun,
   User,
+  X,
 } from 'lucide-react';
 import { BuyerPage, UserRole } from '../types';
 import { BrandLogo } from './BrandLogo';
@@ -62,6 +64,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -69,6 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setAccountMenuOpen(false);
         setRoleMenuOpen(false);
+        setMobileNavOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -98,14 +102,32 @@ export const Navbar: React.FC<NavbarProps> = ({
           className="sticky top-0 z-40 border-b border-[#81B0B2]/30 bg-white/95 backdrop-blur-md"
         >
           <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4 lg:h-[68px] lg:gap-4 lg:px-6">
-            {/* Logo */}
-            <button
-              type="button"
-              onClick={() => navigateBuyer('home')}
-              className="shrink-0 text-left focus:outline-none"
-            >
-              <BrandLogo compact />
-            </button>
+            {/* Mobile Menu Button + Logo */}
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen((v) => !v);
+                  setAccountMenuOpen(false);
+                  setRoleMenuOpen(false);
+                }}
+                aria-label={mobileNavOpen ? 'Đóng menu' : 'Mở menu điều hướng'}
+                aria-expanded={mobileNavOpen}
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-[#132A2E] transition-colors hover:bg-[#EFF2D8] hover:text-[#00738C] lg:hidden"
+              >
+                {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  navigateBuyer('home');
+                }}
+                className="shrink-0 text-left focus:outline-none"
+              >
+                <BrandLogo compact />
+              </button>
+            </div>
 
             {/* Search */}
             <form onSubmit={handleSearchSubmit} className="relative min-w-0 flex-1 max-w-xs">
@@ -322,34 +344,44 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
 
-          {/* Mobile Quick Navigation Strip (< lg) so Artisan & Policies are 1 tap away */}
-          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-[#EFF2D8] bg-[#FAFAF7] px-3 py-1.5 lg:hidden">
-            {(
-              [
-                { id: 'home', label: 'Trang chủ' },
-                { id: 'explore', label: 'Khám phá' },
-                { id: 'artisan', label: 'Nghệ nhân' },
-                { id: 'custom-studio', label: 'Đặt làm' },
-                { id: 'policies', label: 'Chính sách' },
-              ] as { id: BuyerPage; label: string }[]
-            ).map((item) => {
-              const active = buyerPage === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => navigateBuyer(item.id)}
-                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                    active
-                      ? 'bg-[#00738C] text-white'
-                      : 'border border-[#81B0B2]/35 bg-white text-[#132A2E]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
+          {/* Mobile Dropdown Menu (< lg) — opens when tapping Hamburger Menu icon */}
+          {mobileNavOpen && (
+            <nav
+              aria-label="Menu di động"
+              className="border-t border-[#EFF2D8] bg-white px-4 py-3 shadow-lg lg:hidden"
+            >
+              <div className="flex flex-col gap-1">
+                {(
+                  [
+                    { id: 'home', label: 'Trang chủ' },
+                    { id: 'explore', label: 'Khám phá' },
+                    { id: 'artisan', label: 'Nghệ nhân' },
+                    { id: 'custom-studio', label: 'Đặt làm' },
+                    { id: 'policies', label: 'Chính sách' },
+                  ] as { id: BuyerPage; label: string }[]
+                ).map((item) => {
+                  const active = buyerPage === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setMobileNavOpen(false);
+                        navigateBuyer(item.id);
+                      }}
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-colors ${
+                        active
+                          ? 'bg-[#D6EAD4]/65 text-[#00738C]'
+                          : 'text-[#132A2E] hover:bg-[#EFF2D8]'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+          )}
         </header>
       ) : (
         /* Compact single bar when inside Seller Center or Admin Portal */
