@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
+  Banknote,
   CheckCircle2,
   CreditCard,
   Minus,
@@ -44,7 +45,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
   const [buyerName, setBuyerName] = useState('Nguyễn Thảo Linh');
   const [phone, setPhone] = useState('0912 345 678');
   const [address, setAddress] = useState('42 Trần Hưng Đạo, Quận Hoàn Kiếm, Hà Nội');
-  const [paymentMethod, setPaymentMethod] = useState<'MoMo' | 'VNPay' | 'VietQR' | 'Card'>(
+  const [paymentMethod, setPaymentMethod] = useState<'MoMo' | 'VNPay' | 'VietQR' | 'Card' | 'COD'>(
     'VietQR'
   );
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
@@ -54,7 +55,9 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
   const shippingFee = items.length > 0 ? 32000 : 0;
   const insuranceFee = items.length > 0 && fragileInsurance ? 35000 : 0;
   const total = subtotal + shippingFee + insuranceFee;
-  const depositNow = hasCustom ? Math.round(total * 0.5) : total;
+  const isCod = paymentMethod === 'COD';
+  const depositNow = isCod ? (hasCustom ? Math.round(total * 0.5) : 0) : hasCustom ? Math.round(total * 0.5) : total;
+  const payOnDelivery = isCod ? total - depositNow : 0;
 
   const handleConfirmPayment = () => {
     const newOrder = onPlaceOrder({
@@ -76,16 +79,31 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
             <CheckCircle2 className="h-9 w-9" />
           </span>
           <h1 className="mt-4 font-display text-2xl font-extrabold text-[#132A2E]">
-            Đặt hàng &amp; Nạp quỹ Escrow thành công
+            {placedOrder.depositPaid === 0
+              ? 'Đặt hàng COD thành công'
+              : 'Đặt hàng & Nạp quỹ Escrow thành công'}
           </h1>
           <p className="mt-2 text-sm text-[#496267]">
             Mã đơn hàng <strong className="text-[#00738C]">{placedOrder.id}</strong> đã được ghi
-            nhận. Khoản thanh toán{' '}
-            <strong className="tabular-nums text-[#132A2E]">
-              {formatVND(placedOrder.depositPaid)}
-            </strong>{' '}
-            đang được giữ an toàn trong Quỹ Escrow Handy và chỉ giải ngân sau 48 giờ đồng kiểm nguyên
-            vẹn.
+            nhận.{' '}
+            {placedOrder.depositPaid === 0 ? (
+              <>
+                Bạn sẽ thanh toán{' '}
+                <strong className="tabular-nums text-[#132A2E]">
+                  {formatVND(placedOrder.totalAmount)}
+                </strong>{' '}
+                tiền mặt cho shipper sau khi đồng kiểm hàng nguyên vẹn.
+              </>
+            ) : (
+              <>
+                Khoản thanh toán{' '}
+                <strong className="tabular-nums text-[#132A2E]">
+                  {formatVND(placedOrder.depositPaid)}
+                </strong>{' '}
+                đang được giữ an toàn trong Quỹ Escrow Handy và chỉ giải ngân sau 48 giờ đồng kiểm
+                nguyên vẹn.
+              </>
+            )}
           </p>
           <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl bg-[#EFF2D8] p-4 text-left text-xs">
             <div>
@@ -348,33 +366,62 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
               <div className="space-y-4 rounded-2xl border border-[#81B0B2]/35 bg-white p-5">
                 <h2 className="flex items-center gap-2 font-display text-base font-extrabold text-[#132A2E]">
                   <CreditCard className="h-4 w-4 text-[#00738C]" />
-                  Cổng thanh toán trung gian Escrow
+                  Phương thức thanh toán (Escrow &amp; COD)
                 </h2>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                   {(
                     [
-                      { id: 'VietQR', label: 'Chuyển khoản QR', sub: 'Xác nhận tức thì' },
-                      { id: 'MoMo', label: 'Ví MoMo', sub: 'Mở ứng dụng 1 chạm' },
-                      { id: 'VNPay', label: 'VNPay QR', sub: 'Ngân hàng nội địa' },
-                      { id: 'Card', label: 'Thẻ ngân hàng', sub: 'ATM / Visa / Master' },
+                      { id: 'VietQR', label: 'Chuyển khoản QR', sub: 'Xác nhận tức thì', icon: QrCode },
+                      { id: 'MoMo', label: 'Ví MoMo', sub: 'Mở ứng dụng 1 chạm', icon: QrCode },
+                      { id: 'VNPay', label: 'VNPay QR', sub: 'Ngân hàng nội địa', icon: QrCode },
+                      { id: 'Card', label: 'Thẻ ngân hàng', sub: 'ATM / Visa / Master', icon: CreditCard },
+                      {
+                        id: 'COD',
+                        label: 'Thanh toán khi nhận hàng',
+                        sub: hasCustom ? 'Cọc 50% + COD 50%' : 'Đồng kiểm rồi trả tiền',
+                        icon: Banknote,
+                      },
                     ] as const
-                  ).map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setPaymentMethod(m.id)}
-                      className={`rounded-xl border-2 p-3 text-left transition-colors ${
-                        paymentMethod === m.id
-                          ? 'border-[#00738C] bg-[#EFF2D8]'
-                          : 'border-[#81B0B2]/35 bg-white'
-                      }`}
-                    >
-                      <QrCode className="mb-1.5 h-4 w-4 text-[#00738C]" />
-                      <p className="text-xs font-bold text-[#132A2E]">{m.label}</p>
-                      <p className="text-[11px] text-[#496267]">{m.sub}</p>
-                    </button>
-                  ))}
+                  ).map((m) => {
+                    const Icon = m.icon;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setPaymentMethod(m.id)}
+                        className={`rounded-xl border-2 p-3 text-left transition-colors ${
+                          paymentMethod === m.id
+                            ? 'border-[#00738C] bg-[#EFF2D8]'
+                            : 'border-[#81B0B2]/35 bg-white hover:border-[#81B0B2]'
+                        }`}
+                      >
+                        <Icon className="mb-1.5 h-4 w-4 text-[#00738C]" />
+                        <p className="text-xs font-bold leading-snug text-[#132A2E]">{m.label}</p>
+                        <p className="mt-0.5 text-[11px] text-[#496267]">{m.sub}</p>
+                      </button>
+                    );
+                  })}
                 </div>
+
+                {isCod && (
+                  <div className="rounded-xl border border-[#81B0B2]/40 bg-[#EFF2D8]/80 p-3 text-xs text-[#132A2E]">
+                    {hasCustom ? (
+                      <p>
+                        <strong>Lưu ý đơn đặt làm riêng (COD kết hợp Escrow):</strong> Bạn chỉ cần
+                        đặt cọc trước <strong>50% ({formatVND(depositNow)})</strong> qua Escrow để
+                        xưởng chuẩn bị nguyên liệu; <strong>50% còn lại ({formatVND(payOnDelivery)})</strong>{' '}
+                        thanh toán tiền mặt khi nhận hàng &amp; đồng kiểm nguyên vẹn.
+                      </p>
+                    ) : (
+                      <p>
+                        <strong>Thanh toán khi nhận hàng (COD):</strong> Không cần thanh toán trước.
+                        Bạn được mở hộp đồng kiểm 3 lớp trước khi trả{' '}
+                        <strong className="tabular-nums">{formatVND(total)}</strong> cho đơn vị vận
+                        chuyển ({carrier}).
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -413,6 +460,17 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
                       {formatVND(total)}
                     </span>
                   </div>
+                  {isCod && !hasCustom && (
+                    <div className="mt-2 rounded-xl bg-[#D6EAD4]/55 p-3 text-xs">
+                      <div className="flex items-center justify-between font-bold text-[#00738C]">
+                        <span>Thanh toán khi nhận hàng (COD)</span>
+                        <span className="tabular-nums">{formatVND(total)}</span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-[#132A2E]">
+                        Thanh toán tiền mặt trực tiếp sau khi đồng kiểm hàng nguyên vẹn.
+                      </p>
+                    </div>
+                  )}
                   {hasCustom && (
                     <div className="mt-2 rounded-xl bg-[#D6EAD4]/55 p-3 text-xs">
                       <div className="flex items-center justify-between font-bold text-[#00738C]">
@@ -420,8 +478,10 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
                         <span className="tabular-nums">{formatVND(depositNow)}</span>
                       </div>
                       <p className="mt-1 text-[11px] text-[#132A2E]">
-                        50% còn lại ({formatVND(total - depositNow)}) thanh toán khi nghệ nhân gửi
-                        ảnh hoàn thiện trước khi giao.
+                        50% còn lại ({formatVND(total - depositNow)}){' '}
+                        {isCod
+                          ? 'thanh toán tiền mặt khi nhận hàng (COD) sau khi đồng kiểm.'
+                          : 'thanh toán khi nghệ nhân gửi ảnh hoàn thiện trước khi giao.'}
                       </p>
                     </div>
                   )}
@@ -434,7 +494,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
                   onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#00738C] px-6 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#005A6E]"
                 >
-                  {step === 1 ? 'TIẾN HÀNH ĐẶT HÀNG' : 'CHỌN CỔNG ESCROW'}
+                  {step === 1 ? 'TIẾN HÀNH ĐẶT HÀNG' : 'CHỌN PHƯƠNG THỨC THANH TOÁN'}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               ) : (
@@ -443,8 +503,17 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
                   onClick={handleConfirmPayment}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#00738C] px-6 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#005A6E]"
                 >
-                  <ShieldCheck className="h-4 w-4" />
-                  XÁC NHẬN NẠP QUỸ ESCROW ({formatVND(depositNow)})
+                  {isCod && !hasCustom ? (
+                    <>
+                      <Banknote className="h-4 w-4" />
+                      XÁC NHẬN ĐẶT HÀNG COD ({formatVND(total)})
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="h-4 w-4" />
+                      XÁC NHẬN NẠP QUỸ ESCROW ({formatVND(depositNow)})
+                    </>
+                  )}
                 </button>
               )}
 
