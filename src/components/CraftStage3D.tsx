@@ -12,6 +12,7 @@ interface CraftStage3DProps {
   showPackaging?: boolean;
   engravingText?: string;
   imageUrl?: string;
+  customPatternUrl?: string;
   heightClass?: string;
   compact?: boolean;
 }
@@ -107,9 +108,53 @@ function useArtisanCeramicTexture(finish: GlazeFinish) {
   }, [finish]);
 }
 
-function CeramicVase({ color, finish }: { color: string; finish: GlazeFinish }) {
+function useLoadedTexture(url?: string) {
+  const [texture, setTexture] = useState<THREE.Texture | null>(null);
+  useEffect(() => {
+    if (!url) {
+      setTexture(null);
+      return;
+    }
+    let cancelled = false;
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin('anonymous');
+    loader.load(
+      url,
+      (loaded) => {
+        if (cancelled) {
+          loaded.dispose();
+          return;
+        }
+        loaded.colorSpace = THREE.SRGBColorSpace;
+        loaded.wrapS = THREE.RepeatWrapping;
+        loaded.wrapT = THREE.ClampToEdgeWrapping;
+        loaded.needsUpdate = true;
+        setTexture(loaded);
+      },
+      undefined,
+      () => {
+        if (!cancelled) setTexture(null);
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [url]);
+  return texture;
+}
+
+function CeramicVase({
+  color,
+  finish,
+  customPatternUrl,
+}: {
+  color: string;
+  finish: GlazeFinish;
+  customPatternUrl?: string;
+}) {
   const mat = useMaterialProps(finish);
   const ceramicTex = useArtisanCeramicTexture(finish);
+  const customTex = useLoadedTexture(customPatternUrl);
 
   // Smooth spline-interpolated tall stoneware bottle vase matching product photography
   const geometry = useMemo(() => {
@@ -133,7 +178,11 @@ function CeramicVase({ color, finish }: { color: string; finish: GlazeFinish }) 
   return (
     <group>
       <mesh geometry={geometry} castShadow receiveShadow>
-        <meshPhysicalMaterial color={color} map={ceramicTex ?? undefined} {...mat} />
+        <meshPhysicalMaterial
+          color={customTex ? '#FFFFFF' : color}
+          map={customTex ?? ceramicTex ?? undefined}
+          {...mat}
+        />
       </mesh>
       {/* Natural unglazed clay foot rim */}
       <mesh position={[0, -1.05, 0]} castShadow>
@@ -144,9 +193,18 @@ function CeramicVase({ color, finish }: { color: string; finish: GlazeFinish }) 
   );
 }
 
-function CeramicTeapot({ color, finish }: { color: string; finish: GlazeFinish }) {
+function CeramicTeapot({
+  color,
+  finish,
+  customPatternUrl,
+}: {
+  color: string;
+  finish: GlazeFinish;
+  customPatternUrl?: string;
+}) {
   const mat = useMaterialProps(finish);
   const ceramicTex = useArtisanCeramicTexture(finish);
+  const customTex = useLoadedTexture(customPatternUrl);
   const bodyGeo = useMemo(() => {
     const controlPts = [
       new THREE.Vector2(0.0, -0.66),
@@ -164,7 +222,11 @@ function CeramicTeapot({ color, finish }: { color: string; finish: GlazeFinish }
   return (
     <group position={[0, -0.05, 0]}>
       <mesh geometry={bodyGeo} castShadow receiveShadow>
-        <meshPhysicalMaterial color={color} map={ceramicTex ?? undefined} {...mat} />
+        <meshPhysicalMaterial
+          color={customTex ? '#FFFFFF' : color}
+          map={customTex ?? ceramicTex ?? undefined}
+          {...mat}
+        />
       </mesh>
       {/* Lid */}
       <mesh position={[0, 0.56, 0]} castShadow>
@@ -189,8 +251,17 @@ function CeramicTeapot({ color, finish }: { color: string; finish: GlazeFinish }
   );
 }
 
-function WoodenLamp({ color, finish }: { color: string; finish: GlazeFinish }) {
+function WoodenLamp({
+  color,
+  finish,
+  customPatternUrl,
+}: {
+  color: string;
+  finish: GlazeFinish;
+  customPatternUrl?: string;
+}) {
   const mat = useMaterialProps(finish);
+  const customTex = useLoadedTexture(customPatternUrl);
   const baseGeo = useMemo(() => {
     const pts = [
       new THREE.Vector2(0.0, -1.05),
@@ -201,7 +272,8 @@ function WoodenLamp({ color, finish }: { color: string; finish: GlazeFinish }) {
       new THREE.Vector2(0.18, 0.08),
       new THREE.Vector2(0.14, 0.25),
     ];
-    return new THREE.LatheGeometry(pts, 48);
+    const spline = new THREE.SplineCurve(pts);
+    return new THREE.LatheGeometry(spline.getPoints(48), 56);
   }, []);
 
   return (
@@ -210,15 +282,16 @@ function WoodenLamp({ color, finish }: { color: string; finish: GlazeFinish }) {
       <mesh geometry={baseGeo} castShadow receiveShadow>
         <meshPhysicalMaterial color={color} {...mat} />
       </mesh>
-      {/* Linen lampshade */}
+      {/* Linen lampshade (supports custom uploaded pattern/artwork) */}
       <mesh position={[0, 0.62, 0]} castShadow>
-        <cylinderGeometry args={[0.48, 0.78, 0.82, 48, 1, true]} />
+        <cylinderGeometry args={[0.48, 0.78, 0.82, 56, 1, true]} />
         <meshStandardMaterial
-          color="#EFF2D8"
-          roughness={0.88}
+          color={customTex ? '#FFFFFF' : '#EFF2D8'}
+          map={customTex ?? undefined}
+          roughness={0.85}
           side={THREE.DoubleSide}
           emissive="#F3E5B5"
-          emissiveIntensity={0.28}
+          emissiveIntensity={0.22}
         />
       </mesh>
       {/* Warm inner bulb glow */}
@@ -230,13 +303,27 @@ function WoodenLamp({ color, finish }: { color: string; finish: GlazeFinish }) {
   );
 }
 
-function CeramicMug({ color, finish }: { color: string; finish: GlazeFinish }) {
+function CeramicMug({
+  color,
+  finish,
+  customPatternUrl,
+}: {
+  color: string;
+  finish: GlazeFinish;
+  customPatternUrl?: string;
+}) {
   const mat = useMaterialProps(finish);
+  const ceramicTex = useArtisanCeramicTexture(finish);
+  const customTex = useLoadedTexture(customPatternUrl);
   return (
     <group position={[0, -0.08, 0]}>
       <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[0.56, 0.5, 1.22, 48]} />
-        <meshPhysicalMaterial color={color} {...mat} />
+        <cylinderGeometry args={[0.56, 0.5, 1.22, 56]} />
+        <meshPhysicalMaterial
+          color={customTex ? '#FFFFFF' : color}
+          map={customTex ?? ceramicTex ?? undefined}
+          {...mat}
+        />
       </mesh>
       {/* Inner rim dark coffee/glaze depth */}
       <mesh position={[0, 0.58, 0]}>
@@ -250,8 +337,8 @@ function CeramicMug({ color, finish }: { color: string; finish: GlazeFinish }) {
       </mesh>
       {/* Curved handle */}
       <mesh position={[0.58, 0.02, 0]} rotation={[0, 0, -Math.PI / 2]} castShadow>
-        <torusGeometry args={[0.32, 0.068, 16, 32, Math.PI]} />
-        <meshPhysicalMaterial color={color} {...mat} />
+        <torusGeometry args={[0.32, 0.068, 16, 36, Math.PI]} />
+        <meshPhysicalMaterial color={color} map={ceramicTex ?? undefined} {...mat} />
       </mesh>
     </group>
   );
@@ -405,12 +492,14 @@ function CraftScene({
   finish,
   showPackaging,
   imageUrl,
+  customPatternUrl,
 }: {
   shape: CraftShape3D;
   color: string;
   finish: GlazeFinish;
   showPackaging: boolean;
   imageUrl?: string;
+  customPatternUrl?: string;
 }) {
   const turnRef = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
@@ -428,12 +517,24 @@ function CraftScene({
 
       <Float speed={1.4} rotationIntensity={0.08} floatIntensity={0.18}>
         <group ref={turnRef} position={[0, 0.05, 0]}>
-          {shape === 'vase' && <CeramicVase color={color} finish={finish} />}
-          {shape === 'teapot' && <CeramicTeapot color={color} finish={finish} />}
-          {shape === 'lamp' && <WoodenLamp color={color} finish={finish} />}
-          {shape === 'mug' && <CeramicMug color={color} finish={finish} />}
+          {shape === 'vase' && (
+            <CeramicVase color={color} finish={finish} customPatternUrl={customPatternUrl} />
+          )}
+          {shape === 'teapot' && (
+            <CeramicTeapot color={color} finish={finish} customPatternUrl={customPatternUrl} />
+          )}
+          {shape === 'lamp' && (
+            <WoodenLamp color={color} finish={finish} customPatternUrl={customPatternUrl} />
+          )}
+          {shape === 'mug' && (
+            <CeramicMug color={color} finish={finish} customPatternUrl={customPatternUrl} />
+          )}
           {shape === 'frame' && (
-            <WatercolorFrame color={color} finish={finish} imageUrl={imageUrl} />
+            <WatercolorFrame
+              color={color}
+              finish={finish}
+              imageUrl={customPatternUrl ?? imageUrl}
+            />
           )}
           <ThreeLayerPackaging visible={showPackaging} />
         </group>
@@ -464,6 +565,7 @@ export const CraftStage3D: React.FC<CraftStage3DProps> = ({
   showPackaging = false,
   engravingText,
   imageUrl,
+  customPatternUrl,
   heightClass = 'h-[360px] lg:h-[430px]',
   compact = false,
 }) => {
@@ -486,6 +588,7 @@ export const CraftStage3D: React.FC<CraftStage3DProps> = ({
               finish={finish}
               showPackaging={showPackaging}
               imageUrl={imageUrl}
+              customPatternUrl={customPatternUrl}
             />
           </Canvas>
         </Suspense>
