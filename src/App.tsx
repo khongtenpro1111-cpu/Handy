@@ -488,7 +488,9 @@ export function App() {
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         cartCount={cartCount}
-        unreadNotifications={orders.filter((o) => o.status === 'inspecting_48h').length}
+        unreadNotifications={
+          currentUser ? orders.filter((o) => o.status === 'inspecting_48h').length : 0
+        }
         onOpenAuth={(m) => setAuthModalMode(m)}
         onLogout={() => {
           setCurrentUser(null);
@@ -598,8 +600,9 @@ export function App() {
 
           {buyerPage === 'account' && (
             <BuyerAccountPage
+              isLoggedIn={Boolean(currentUser)}
               userName={currentUser?.name ?? 'Khách truy cập Handy'}
-              userEmail={currentUser?.email ?? 'buyer@handy.vn'}
+              userEmail={currentUser?.email ?? ''}
               userAvatar={currentUser?.avatar}
               userRoleLabel={
                 currentUser
@@ -607,14 +610,17 @@ export function App() {
                   : 'Chưa đăng nhập tài khoản'
               }
               canAccessSeller={canAccessPortal('seller')}
-              orders={orders}
-              wishlistProducts={products.filter((p) => wishlist.includes(p.id))}
+              orders={currentUser ? orders : []}
+              wishlistProducts={
+                currentUser ? products.filter((p) => wishlist.includes(p.id)) : []
+              }
               artisans={ARTISANS}
               onConfirmReceived={handleConfirmReceived}
               onSubmitFragileClaim={handleSubmitFragileClaim}
               onToggleWishlist={handleToggleWishlist}
               onSelectProduct={handleSelectProduct}
               onSwitchToSeller={() => pushNavigation('seller', buyerPage)}
+              onOpenLogin={() => setAuthModalMode('login')}
               onOpenKyc={() => setAuthModalMode('kyc')}
               onUpdateProfile={(profile) => {
                 setCurrentUser((prev) => {
