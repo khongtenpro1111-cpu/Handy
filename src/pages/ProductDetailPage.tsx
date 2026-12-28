@@ -60,7 +60,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [engravingText, setEngravingText] = useState('');
   const [customNote, setCustomNote] = useState('');
   const [refFileName, setRefFileName] = useState('');
+  const [refImageUrl, setRefImageUrl] = useState<string | undefined>(undefined);
   const [reviewWithPhotoOnly, setReviewWithPhotoOnly] = useState(false);
+
+  const handleReferencePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setRefFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setRefImageUrl(reader.result);
+        setMediaMode('3d');
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
 
   const filteredReviews = reviewWithPhotoOnly
     ? product.reviews.filter((r) => Boolean(r.photo))
@@ -198,7 +214,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 finish={finish}
                 showPackaging={showPackaging3D}
                 engravingText={engravingText}
-                imageUrl={product.images[activeImage] ?? product.images[0]}
+                imageUrl={refImageUrl ?? product.images[activeImage] ?? product.images[0]}
                 heightClass="h-[380px] sm:h-[460px]"
               />
               <p className="text-xs text-[#496267]">
@@ -428,9 +444,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#496267]">
-                    Tải ảnh mẫu tham khảo
-                  </label>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label className="block text-xs font-semibold text-[#496267]">
+                      Tải ảnh mẫu tham khảo (áp lên 3D)
+                    </label>
+                    {refImageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRefImageUrl(undefined);
+                          setRefFileName('');
+                        }}
+                        className="text-[11px] font-semibold text-[#C2410C] hover:underline"
+                      >
+                        Dùng ảnh gốc
+                      </button>
+                    )}
+                  </div>
                   <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#00738C]/60 bg-[#EFF2D8]/50 px-3 py-2 text-xs font-semibold text-[#00738C] hover:bg-[#EFF2D8]">
                     <Camera className="h-3.5 w-3.5" />
                     <span className="truncate">
@@ -440,7 +470,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       type="file"
                       accept="image/*"
                       className="hidden"
-                      onChange={(e) => setRefFileName(e.target.files?.[0]?.name ?? '')}
+                      onChange={handleReferencePhotoUpload}
                     />
                   </label>
                 </div>
