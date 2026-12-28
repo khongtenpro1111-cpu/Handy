@@ -1,5 +1,38 @@
 export type UserRole = 'buyer' | 'seller' | 'admin';
 
+export type AccountRole = 'buyer' | 'seller' | 'super_admin' | 'kyc_moderator' | 'cskh_arbitrator';
+
+export type AdminSectionId =
+  | 'dashboard'
+  | 'kyc'
+  | 'products'
+  | 'escrow'
+  | 'claims'
+  | 'esg'
+  | 'disputes'
+  | 'reports'
+  | 'settings';
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  role: AccountRole;
+  roleLabel: string;
+  description: string;
+  allowedPortals: UserRole[];
+  allowedAdminSections: AdminSectionId[];
+}
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  actorName: string;
+  actorRole: string;
+  action: string;
+}
+
 export type BuyerPage =
   | 'home'
   | 'explore'
