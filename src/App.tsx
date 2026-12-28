@@ -842,6 +842,37 @@ export function App() {
               handleConfirmReceived(orderId);
               appendAuditLog(`Giải ngân thủ công Quỹ Escrow cho đơn hàng ${orderId}`);
             }}
+            onUpdateAdminProfile={(profile) => {
+              setCurrentUser((prev) => {
+                if (!prev) return prev;
+                const updated: AuthUser = {
+                  ...prev,
+                  name: profile.name,
+                  email: profile.email,
+                  avatar: profile.avatar,
+                };
+                try {
+                  localStorage.setItem(
+                    `handy-profile-${prev.id}`,
+                    JSON.stringify({
+                      name: updated.name,
+                      email: updated.email,
+                      avatar: updated.avatar,
+                    })
+                  );
+                } catch {
+                  // ignore storage errors
+                }
+                void upsertUserProfile(prev.id, {
+                  name: updated.name,
+                  email: updated.email,
+                  avatar: updated.avatar,
+                });
+                return updated;
+              });
+              appendAuditLog(`Cập nhật thông tin cá nhân quản trị viên (${profile.name})`);
+              notify('Đã cập nhật thông tin cá nhân Quản trị viên.');
+            }}
           />
         ) : (
           <div className="mx-auto my-16 max-w-md rounded-3xl border border-[#81B0B2]/45 bg-white p-8 text-center shadow-xs">
