@@ -250,26 +250,30 @@ function WatercolorFrame({
 
   return (
     <group rotation={[0, -0.22, 0]}>
-      {/* Wooden outer frame */}
+      {/* Customizable outer frame — responds live to selected color & surface finish */}
       <mesh castShadow receiveShadow>
         <boxGeometry args={[1.62, 2.02, 0.13]} />
-        <meshStandardMaterial color="#8B6846" roughness={0.74} />
+        <meshPhysicalMaterial color={color} {...mat} />
       </mesh>
       {/* Back wooden board */}
       <mesh position={[0, 0, -0.068]}>
         <planeGeometry args={[1.56, 1.96]} />
-        <meshStandardMaterial color="#6D5136" roughness={0.85} />
+        <meshStandardMaterial color="#5A4634" roughness={0.85} />
       </mesh>
       {/* Dó paper mat */}
       <mesh position={[0, 0, 0.068]}>
         <planeGeometry args={[1.38, 1.78]} />
         <meshStandardMaterial color="#F6F4EA" roughness={0.92} />
       </mesh>
-      {/* Actual product artwork texture (or fallback pigment composition) */}
+      {/* Actual product artwork texture (or buyer's uploaded reference photo) */}
       {texture ? (
         <mesh position={[0, 0, 0.075]}>
           <planeGeometry args={[1.18, 1.54]} />
-          <meshStandardMaterial map={texture} roughness={0.62} />
+          <meshPhysicalMaterial
+            map={texture}
+            roughness={finish === 'gloss' ? 0.18 : finish === 'crackle' ? 0.45 : 0.78}
+            clearcoat={finish === 'gloss' ? 0.65 : finish === 'crackle' ? 0.25 : 0.02}
+          />
         </mesh>
       ) : (
         <>
@@ -287,15 +291,15 @@ function WatercolorFrame({
           </mesh>
         </>
       )}
-      {/* Subtle anti-glare glass overlay */}
+      {/* Anti-glare / gloss glass overlay */}
       <mesh position={[0, 0, 0.082]}>
         <planeGeometry args={[1.38, 1.78]} />
         <meshPhysicalMaterial
           color="#FFFFFF"
           transparent
-          opacity={0.08}
-          roughness={0.12}
-          clearcoat={0.6}
+          opacity={finish === 'gloss' ? 0.16 : finish === 'crackle' ? 0.1 : 0.04}
+          roughness={finish === 'gloss' ? 0.08 : 0.28}
+          clearcoat={finish === 'gloss' ? 0.9 : 0.3}
           depthWrite={false}
         />
       </mesh>
