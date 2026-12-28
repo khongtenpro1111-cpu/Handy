@@ -99,8 +99,22 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
     if (!file || !file.type.startsWith('image/')) return;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        const nextAvatar = reader.result;
+      if (typeof reader.result !== 'string') return;
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        let nextAvatar = reader.result as string;
+        if (ctx) {
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          nextAvatar = canvas.toDataURL('image/jpeg', 0.85);
+        }
         setProfileAvatar(nextAvatar);
         if (autoSave) {
           onUpdateProfile({
@@ -112,7 +126,8 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
             avatar: nextAvatar,
           });
         }
-      }
+      };
+      img.src = reader.result;
     };
     reader.readAsDataURL(file);
     e.target.value = '';
