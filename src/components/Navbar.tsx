@@ -321,6 +321,35 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Mobile Quick Navigation Strip (< lg) so Artisan & Policies are 1 tap away */}
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-[#EFF2D8] bg-[#FAFAF7] px-3 py-1.5 lg:hidden">
+            {(
+              [
+                { id: 'home', label: 'Trang chủ' },
+                { id: 'explore', label: 'Khám phá' },
+                { id: 'artisan', label: 'Nghệ nhân' },
+                { id: 'custom-studio', label: 'Đặt làm' },
+                { id: 'policies', label: 'Chính sách' },
+              ] as { id: BuyerPage; label: string }[]
+            ).map((item) => {
+              const active = buyerPage === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigateBuyer(item.id)}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'bg-[#00738C] text-white'
+                      : 'border border-[#81B0B2]/35 bg-white text-[#132A2E]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </header>
       ) : (
         /* Compact single bar when inside Seller Center or Admin Portal */
