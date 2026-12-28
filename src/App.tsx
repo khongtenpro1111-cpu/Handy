@@ -414,8 +414,9 @@ export function App() {
     const subtotal = cart.reduce((sum, i) => sum + i.product.price * i.quantity, 0);
     const total = subtotal + 32000 + (payload.fragileInsurance ? 35000 : 0);
     const hasCustom = cart.some((i) => i.orderType === 'custom');
-    const deposit = hasCustom ? Math.round(total * 0.5) : total;
-    const artisan = ARTISANS.find((a) => a.id === first.product.artisanId) ?? ARTISANS[0];
+    const isCod = payload.paymentMethod === 'COD';
+    const deposit = isCod ? (hasCustom ? Math.round(total * 0.5) : 0) : hasCustom ? Math.round(total * 0.5) : total;
+    const artisan = artisans.find((a) => a.id === first.product.artisanId) ?? artisans[0];
 
     const newOrder: Order = {
       id: `HDY-2612-${Math.floor(8850 + Math.random() * 900)}`,
