@@ -210,7 +210,14 @@ export function App() {
 
     const unsubs = [
       subscribeCollection<Artisan>('artisans', (list) => setArtisans(list)),
-      subscribeCollection<Product>('products', (list) => setProducts(list)),
+      subscribeCollection<Product>('products', (list) =>
+        setProducts(
+          list.map((item) => {
+            const def = INITIAL_PRODUCTS.find((p) => p.id === item.id);
+            return def ? { ...item, shape3D: def.shape3D } : item;
+          })
+        )
+      ),
       subscribeCollection<Order>('orders', (list) => setOrders(list)),
       subscribeCollection<KycApplication>('kyc', (list) => setKycList(list)),
       subscribeCollection<FragileClaim>('claims', (list) => setClaims(list)),
