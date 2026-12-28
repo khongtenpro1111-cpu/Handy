@@ -114,31 +114,33 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         {/* Left 50%: Gallery + Interactive 3D & 3-Layer Packaging Viewer */}
         <div className="space-y-3 lg:col-span-6">
           {/* Switcher between Real Photos & 3D Studio */}
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex rounded-full border border-[#81B0B2]/45 bg-white p-1">
               <button
                 type="button"
                 onClick={() => setMediaMode('gallery')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:px-3.5 ${
                   mediaMode === 'gallery'
                     ? 'bg-[#00738C] text-white'
                     : 'text-[#496267] hover:text-[#00738C]'
                 }`}
               >
-                <Camera className="h-3.5 w-3.5" />
-                Ảnh xưởng &amp; Đóng gói
+                <Camera className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">Ảnh xưởng</span>
+                <span className="hidden sm:inline">Ảnh xưởng &amp; Đóng gói</span>
               </button>
               <button
                 type="button"
                 onClick={() => setMediaMode('3d')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:px-3.5 ${
                   mediaMode === '3d'
                     ? 'bg-[#00738C] text-white'
                     : 'text-[#496267] hover:text-[#00738C]'
                 }`}
               >
-                <Rotate3d className="h-3.5 w-3.5" />
-                Xem mẫu 3D trực tiếp
+                <Rotate3d className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">Xem 3D</span>
+                <span className="hidden sm:inline">Xem mẫu 3D trực tiếp</span>
               </button>
             </div>
 
@@ -146,14 +148,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <button
                 type="button"
                 onClick={() => setShowPackaging3D((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                   showPackaging3D
                     ? 'bg-[#97A675] text-white'
                     : 'border border-[#81B0B2] bg-white text-[#00738C]'
                 }`}
               >
-                <Box className="h-3.5 w-3.5" />
-                {showPackaging3D ? 'Ẩn lớp đóng gói' : 'Xem đóng gói 3 lớp'}
+                <Box className="h-3.5 w-3.5 shrink-0" />
+                {showPackaging3D ? 'Ẩn hộp 3 lớp' : 'Đóng gói 3 lớp'}
               </button>
             )}
           </div>
@@ -672,20 +674,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           <button
             type="button"
             onClick={() => onAddToCart(product, orderType, buildCustomSpec(), true)}
-            className="flex h-11 flex-1 items-center justify-center rounded-xl bg-[#00738C] px-4 text-xs font-bold text-white"
+            className="flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-[#00738C] px-4 text-xs font-bold text-white"
           >
-            {orderType === 'custom' ? 'ĐẶT CUSTOM NGAY' : 'MUA NGAY'}
+            {orderType === 'custom' ? 'ĐẶT LÀM NGAY' : 'MUA NGAY'}
           </button>
         </div>
       </div>
 
-      {/* Floating Direct Chat Button (always reachable while scrolling) */}
+      {/* Floating Direct Chat Button (Desktop only — mobile uses the sticky Chat button above) */}
       {!chatOpen && (
         <button
           type="button"
           onClick={() => setChatOpen(true)}
           aria-label={`Chat trực tiếp với ${artisan.studioName}`}
-          className="fixed bottom-28 right-4 z-40 inline-flex items-center gap-2.5 rounded-full bg-[#00738C] py-2 pl-2 pr-4 text-xs font-bold text-white shadow-xl transition-transform hover:scale-[1.03] hover:bg-[#005A6E] lg:bottom-6 lg:right-6"
+          className="fixed bottom-6 right-6 z-40 hidden items-center gap-2.5 rounded-full bg-[#00738C] py-2 pl-2 pr-4 text-xs font-bold text-white shadow-xl transition-transform hover:scale-[1.03] hover:bg-[#005A6E] lg:inline-flex"
         >
           <span className="relative h-8 w-8 shrink-0">
             <img
