@@ -444,6 +444,213 @@ function WatercolorFrame({
   );
 }
 
+function useWovenTexture(isKnit = false) {
+  return useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, size, size);
+
+    if (isKnit) {
+      // Soft hand-knitted vertical rib & chevron weave
+      for (let x = 0; x < size; x += 12) {
+        ctx.fillStyle = 'rgba(20, 35, 38, 0.09)';
+        ctx.fillRect(x, 0, 4, size);
+        for (let y = 0; y < size; y += 10) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x + 2, y);
+          ctx.lineTo(x + 6, y + 5);
+          ctx.lineTo(x + 10, y);
+          ctx.stroke();
+        }
+      }
+    } else {
+      // Horizontal basket/crochet woven stitch texture
+      const rowH = 14;
+      const colW = 28;
+      for (let y = 0; y < size; y += rowH) {
+        const offset = ((y / rowH) % 2) * (colW / 2);
+        ctx.fillStyle = 'rgba(20, 32, 34, 0.14)';
+        ctx.fillRect(0, y, size, 2);
+        for (let x = -colW; x < size + colW; x += colW) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+          ctx.fillRect(x + offset + 2, y + 3, colW - 6, rowH - 6);
+          ctx.fillStyle = 'rgba(20, 32, 34, 0.12)';
+          ctx.fillRect(x + offset, y + 2, 2, rowH - 2);
+        }
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 3);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, [isKnit]);
+}
+
+function WovenBag({
+  color,
+  finish,
+  customPatternUrl,
+}: {
+  color: string;
+  finish: GlazeFinish;
+  customPatternUrl?: string;
+}) {
+  const wovenTex = useWovenTexture(false);
+  const customTex = useLoadedTexture(customPatternUrl);
+  const roughness = finish === 'gloss' ? 0.45 : finish === 'crackle' ? 0.68 : 0.88;
+
+  return (
+    <group position={[0, -0.1, 0]}>
+      {/* Main woven handbag body */}
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={[1.52, 1.12, 0.56]} />
+        <meshStandardMaterial
+          color={customTex ? '#FFFFFF' : color}
+          map={customTex ?? wovenTex ?? undefined}
+          roughness={roughness}
+        />
+      </mesh>
+      {/* Smooth top flap */}
+      <mesh position={[0, 0.34, 0.04]} castShadow>
+        <boxGeometry args={[1.54, 0.48, 0.58]} />
+        <meshStandardMaterial color={color} roughness={Math.max(0.3, roughness - 0.15)} />
+      </mesh>
+      {/* Center strap & artisan brass clasp */}
+      <mesh position={[0, 0.14, 0.34]} castShadow>
+        <boxGeometry args={[0.24, 0.42, 0.06]} />
+        <meshStandardMaterial color={color} roughness={0.55} />
+      </mesh>
+      <mesh position={[0, 0.08, 0.38]}>
+        <torusGeometry args={[0.08, 0.022, 14, 28]} />
+        <meshStandardMaterial color="#C8A96A" metalness={0.65} roughness={0.28} />
+      </mesh>
+      {/* Curved top handle */}
+      <mesh position={[0, 0.58, 0]} castShadow>
+        <torusGeometry args={[0.42, 0.055, 16, 36, Math.PI]} />
+        <meshStandardMaterial color={color} roughness={0.6} />
+      </mesh>
+    </group>
+  );
+}
+
+function EcoGiftBox({
+  color,
+  finish,
+  customPatternUrl,
+}: {
+  color: string;
+  finish: GlazeFinish;
+  customPatternUrl?: string;
+}) {
+  const mat = useMaterialProps(finish);
+  const ceramicTex = useArtisanCeramicTexture(finish);
+  const customTex = useLoadedTexture(customPatternUrl);
+
+  return (
+    <group position={[0, -0.25, 0]} rotation={[0.18, -0.3, 0]}>
+      {/* Recycled walnut wooden tray / box base */}
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={[1.9, 0.36, 1.38]} />
+        <meshStandardMaterial color="#8B6846" roughness={0.78} />
+      </mesh>
+      {/* Inner eco kraft paper lining */}
+      <mesh position={[0, 0.19, 0]} receiveShadow>
+        <boxGeometry args={[1.76, 0.04, 1.24]} />
+        <meshStandardMaterial color="#EFF2D8" roughness={0.92} />
+      </mesh>
+      {/* Ceramic teacup 1 */}
+      <mesh position={[-0.45, 0.46, 0.05]} castShadow>
+        <cylinderGeometry args={[0.26, 0.22, 0.5, 40]} />
+        <meshPhysicalMaterial
+          color={customTex ? '#FFFFFF' : color}
+          map={customTex ?? ceramicTex ?? undefined}
+          {...mat}
+        />
+      </mesh>
+      {/* Ceramic teacup 2 */}
+      <mesh position={[0.18, 0.46, 0.05]} castShadow>
+        <cylinderGeometry args={[0.26, 0.22, 0.5, 40]} />
+        <meshPhysicalMaterial
+          color={customTex ? '#FFFFFF' : color}
+          map={customTex ?? ceramicTex ?? undefined}
+          {...mat}
+        />
+      </mesh>
+      {/* Seeded eco greeting card leaning inside */}
+      <mesh position={[0.65, 0.46, -0.05]} rotation={[0, -0.25, -0.18]} castShadow>
+        <boxGeometry args={[0.04, 0.56, 0.78]} />
+        <meshStandardMaterial color="#D6EAD4" roughness={0.9} />
+      </mesh>
+    </group>
+  );
+}
+
+function KnittedScarf({
+  color,
+  finish,
+  customPatternUrl,
+}: {
+  color: string;
+  finish: GlazeFinish;
+  customPatternUrl?: string;
+}) {
+  const knitTex = useWovenTexture(true);
+  const customTex = useLoadedTexture(customPatternUrl);
+  const roughness = finish === 'gloss' ? 0.55 : 0.9;
+
+  return (
+    <group position={[0, -0.12, 0]} rotation={[0.15, -0.25, 0]}>
+      {/* Folded main scarf layers */}
+      <mesh position={[0, -0.18, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.65, 0.24, 0.92]} />
+        <meshStandardMaterial
+          color={customTex ? '#FFFFFF' : color}
+          map={customTex ?? knitTex ?? undefined}
+          roughness={roughness}
+        />
+      </mesh>
+      <mesh position={[0.04, 0.08, 0.03]} rotation={[0, 0.06, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.58, 0.24, 0.88]} />
+        <meshStandardMaterial
+          color={customTex ? '#FFFFFF' : color}
+          map={customTex ?? knitTex ?? undefined}
+          roughness={roughness}
+        />
+      </mesh>
+      {/* Cream contrast stripe band */}
+      <mesh position={[0.04, 0.21, 0.03]} rotation={[0, 0.06, 0]}>
+        <boxGeometry args={[1.59, 0.05, 0.22]} />
+        <meshStandardMaterial color="#EFF2D8" roughness={0.92} />
+      </mesh>
+      {/* Natural cotton fringe tassels on both ends */}
+      {[-0.32, -0.16, 0, 0.16, 0.32].map((z) => (
+        <React.Fragment key={z}>
+          <mesh position={[-0.92, -0.2, z]} rotation={[0, 0, 0.2]}>
+            <cylinderGeometry args={[0.02, 0.015, 0.28, 8]} />
+            <meshStandardMaterial color="#EFF2D8" roughness={0.95} />
+          </mesh>
+          <mesh position={[0.92, -0.2, z]} rotation={[0, 0, -0.2]}>
+            <cylinderGeometry args={[0.02, 0.015, 0.28, 8]} />
+            <meshStandardMaterial color="#EFF2D8" roughness={0.95} />
+          </mesh>
+        </React.Fragment>
+      ))}
+    </group>
+  );
+}
+
 function ThreeLayerPackaging({ visible }: { visible: boolean }) {
   const groupRef = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
@@ -535,6 +742,15 @@ function CraftScene({
               finish={finish}
               imageUrl={customPatternUrl ?? imageUrl}
             />
+          )}
+          {shape === 'bag' && (
+            <WovenBag color={color} finish={finish} customPatternUrl={customPatternUrl} />
+          )}
+          {shape === 'giftbox' && (
+            <EcoGiftBox color={color} finish={finish} customPatternUrl={customPatternUrl} />
+          )}
+          {shape === 'scarf' && (
+            <KnittedScarf color={color} finish={finish} customPatternUrl={customPatternUrl} />
           )}
           <ThreeLayerPackaging visible={showPackaging} />
         </group>
