@@ -9,9 +9,11 @@ import {
   MapPin,
   MessageSquare,
   Paintbrush,
+  Pencil,
   Search,
   Send,
   Star,
+  Store,
   UserPlus,
   Users,
   X,
@@ -19,6 +21,7 @@ import {
 import { Artisan, CraftCategoryId, Product } from '../types';
 import { CATEGORY_META } from '../data/mockData';
 import { ProductCard } from '../components/ProductCard';
+import { EditStudioModal } from '../components/EditStudioModal';
 
 interface ArtisanStorefrontPageProps {
   artisan: Artisan;
@@ -26,10 +29,13 @@ interface ArtisanStorefrontPageProps {
   products: Product[];
   wishlist: string[];
   currentUserName: string;
+  ownedArtisanId?: string;
   onToggleWishlist: (id: string) => void;
   onSelectProduct: (p: Product) => void;
   onSelectArtisan: (id: string) => void;
   onOpenCustomStudio: () => void;
+  onUpdateArtisan: (updated: Artisan) => void;
+  onGoSellerCenter: () => void;
 }
 
 interface ChatMessage {
@@ -73,11 +79,16 @@ export const ArtisanStorefrontPage: React.FC<ArtisanStorefrontPageProps> = ({
   products,
   wishlist,
   currentUserName,
+  ownedArtisanId,
   onToggleWishlist,
   onSelectProduct,
   onSelectArtisan,
   onOpenCustomStudio,
+  onUpdateArtisan,
+  onGoSellerCenter,
 }) => {
+  const isOwnShop = ownedArtisanId === artisan.id;
+  const [editStudioOpen, setEditStudioOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'all' | 'custom' | 'stories' | 'reviews'>('all');
   const [followingIds, setFollowingIds] = useState<string[]>([]);
   const [chatOpen, setChatOpen] = useState(false);
@@ -473,40 +484,63 @@ export const ArtisanStorefrontPage: React.FC<ArtisanStorefrontPageProps> = ({
                   </div>
                 </div>
 
-                {/* 3 Action Buttons */}
+                {/* Action Buttons: Owner controls vs Buyer controls */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={toggleFollow}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-colors ${
-                      following
-                        ? 'bg-[#D6EAD4] text-[#00738C]'
-                        : 'bg-[#00738C] text-white hover:bg-[#005A6E]'
-                    }`}
-                  >
-                    <UserPlus className="h-3.5 w-3.5" />
-                    {following ? 'Đang theo dõi' : '+ Theo dõi'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setChatOpen(true)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition-colors ${
-                      chatOpen
-                        ? 'border-[#00738C] bg-[#D6EAD4]/65 text-[#00738C]'
-                        : 'border-[#81B0B2] bg-white text-[#132A2E] hover:bg-[#EFF2D8]'
-                    }`}
-                  >
-                    <MessageSquare className="h-3.5 w-3.5 text-[#00738C]" />
-                    Gửi tin nhắn
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onOpenCustomStudio}
-                    className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#00738C] bg-[#EFF2D8] px-4 py-1.5 text-xs font-bold text-[#00738C] hover:bg-[#00738C] hover:text-white"
-                  >
-                    <Paintbrush className="h-3.5 w-3.5" />
-                    Đặt làm riêng
-                  </button>
+                  {isOwnShop ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setEditStudioOpen(true)}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#00738C] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#005A6E]"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Chỉnh sửa gian hàng
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onGoSellerCenter}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#00738C] bg-[#EFF2D8] px-4 py-2 text-xs font-bold text-[#00738C] transition-colors hover:bg-[#D6EAD4]"
+                      >
+                        <Store className="h-3.5 w-3.5" />
+                        Quản lý Kênh Người bán
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={toggleFollow}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-colors ${
+                          following
+                            ? 'bg-[#D6EAD4] text-[#00738C]'
+                            : 'bg-[#00738C] text-white hover:bg-[#005A6E]'
+                        }`}
+                      >
+                        <UserPlus className="h-3.5 w-3.5" />
+                        {following ? 'Đang theo dõi' : '+ Theo dõi'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setChatOpen(true)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition-colors ${
+                          chatOpen
+                            ? 'border-[#00738C] bg-[#D6EAD4]/65 text-[#00738C]'
+                            : 'border-[#81B0B2] bg-white text-[#132A2E] hover:bg-[#EFF2D8]'
+                        }`}
+                      >
+                        <MessageSquare className="h-3.5 w-3.5 text-[#00738C]" />
+                        Gửi tin nhắn
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onOpenCustomStudio}
+                        className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#00738C] bg-[#EFF2D8] px-4 py-1.5 text-xs font-bold text-[#00738C] hover:bg-[#00738C] hover:text-white"
+                      >
+                        <Paintbrush className="h-3.5 w-3.5" />
+                        Đặt làm riêng
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -622,7 +656,13 @@ export const ArtisanStorefrontPage: React.FC<ArtisanStorefrontPageProps> = ({
 
             {activeTab === 'reviews' && (
               <div className="space-y-6">
-                {/* Buyer Write Review Form */}
+                {/* Buyer Write Review Form (hidden when artisan views their own shop) */}
+                {isOwnShop ? (
+                  <div className="rounded-2xl border border-[#81B0B2]/35 bg-[#EFF2D8]/70 px-5 py-4 text-xs text-[#132A2E]">
+                    Đây là gian hàng của bạn — các đánh giá thực tế từ khách hàng sau khi đồng kiểm
+                    Escrow sẽ hiển thị công khai bên dưới.
+                  </div>
+                ) : (
                 <form
                   onSubmit={handleSubmitReview}
                   className="rounded-2xl border border-[#81B0B2]/45 bg-white p-5"
@@ -774,6 +814,7 @@ export const ArtisanStorefrontPage: React.FC<ArtisanStorefrontPageProps> = ({
                     </p>
                   )}
                 </form>
+                )}
 
                 {/* Reviews List */}
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -832,6 +873,15 @@ export const ArtisanStorefrontPage: React.FC<ArtisanStorefrontPageProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Edit Own Studio Modal */}
+      {editStudioOpen && (
+        <EditStudioModal
+          artisan={artisan}
+          onClose={() => setEditStudioOpen(false)}
+          onSave={onUpdateArtisan}
+        />
+      )}
 
       {/* Live Artisan Chat Window */}
       {chatOpen && (
