@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertOctagon,
   BadgeCheck,
@@ -7,6 +7,7 @@ import {
   Download,
   LayoutDashboard,
   Leaf,
+  Lock,
   Menu,
   Package,
   Scale,
@@ -16,6 +17,9 @@ import {
   X,
 } from 'lucide-react';
 import {
+  AdminSectionId,
+  AuditLogEntry,
+  AuthUser,
   DisputeTicket,
   EsgAuditItem,
   FragileClaim,
@@ -27,12 +31,14 @@ import { formatVND } from '../data/mockData';
 import { BrandLogo } from '../components/BrandLogo';
 
 interface AdminPortalPageProps {
+  currentUser: AuthUser;
   products: Product[];
   orders: Order[];
   kycList: KycApplication[];
   claims: FragileClaim[];
   esgAudits: EsgAuditItem[];
   disputes: DisputeTicket[];
+  auditLogs: AuditLogEntry[];
   onUpdateKyc: (id: string, status: KycApplication['status']) => void;
   onUpdateClaim: (id: string, status: FragileClaim['status']) => void;
   onUpdateEsg: (id: string, status: EsgAuditItem['status']) => void;
@@ -40,42 +46,43 @@ interface AdminPortalPageProps {
   onReleaseEscrow: (orderId: string) => void;
 }
 
-type AdminSection =
-  | 'dashboard'
-  | 'kyc'
-  | 'products'
-  | 'escrow'
-  | 'claims'
-  | 'esg'
-  | 'disputes'
-  | 'reports'
-  | 'settings';
-
 export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
+  currentUser,
   products,
   orders,
   kycList,
   claims,
   esgAudits,
   disputes,
+  auditLogs,
   onUpdateKyc,
   onUpdateClaim,
   onUpdateEsg,
   onResolveDispute,
   onReleaseEscrow,
 }) => {
-  const [section, setSection] = useState<AdminSection>('dashboard');
+  const [section, setSection] = useState<AdminSectionId>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [platformFee, setPlatformFee] = useState(4);
   const [insuranceFee, setInsuranceFee] = useState(35000);
   const [exportMsg, setExportMsg] = useState('');
+  const [deniedMsg, setDeniedMsg] = useState('');
+
+  const allowedSections = currentUser.allowedAdminSections;
+  const canExport = allowedSections.includes('reports');
+
+  useEffect(() => {
+    if (!allowedSections.includes(section)) {
+      setSection(allowedSections[0] ?? 'dashboard');
+    }
+  }, [allowedSections, section]);
 
   const pendingKyc = kycList.filter((k) => k.status === 'pending').length;
   const pendingClaims = claims.filter((c) => c.status === 'pending').length;
   const totalEscrow = orders.reduce((s, o) => s + o.escrowHeldAmount, 0) + 186400000;
   const totalGmv = orders.reduce((s, o) => s + o.totalAmount, 0) + 842500000;
 
-  const MENU_ITEMS: { id: AdminSection; label: string; icon: React.ElementType; badge?: number }[] =
+  const MENU_ITEMS: { id: AdminSectionId; label: string; icon: React.ElementType; badge?: number }[] =
     [
       { id: 'dashboard', label: '1. Tổng quan hệ thống', icon: LayoutDashboard },
       { id: 'kyc', label: '2. Duyệt Nghệ nhân (KYC)', icon: BadgeCheck, badge: pendingKyc },
@@ -121,36 +128,53 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
         {MENU_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = section === item.id;
+          const allowed = allowedSections.includes(item.id);
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => {
+                if (!allowed) {
+                  setDeniedMsg(
+                    `Vai trò "${currentUser.roleLabel}" không được cấp quyền truy cập mục "${item.label}".`
+                  );
+                  return;
+                }
+                setDeniedMsg('');
                 setSection(item.id);
                 setMobileMenuOpen(false);
               }}
               className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
-                active
-                  ? 'bg-[#00738C] text-white'
-                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                !allowed
+                  ? 'cursor-not-allowed text-slate-500 opacity-60 hover:bg-slate-800/40'
+                  : active
+                    ? 'bg-[#00738C] text-white'
+                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
               }`}
             >
               <span className="flex items-center gap-2.5">
                 <Icon className="h-4 w-4 shrink-0" />
                 {item.label}
               </span>
-              {item.badge !== undefined && item.badge > 0 && (
-                <span className="tabular-nums rounded-full bg-[#D6EAD4] px-2 py-0.5 text-[10px] font-extrabold text-[#132A2E]">
-                  {item.badge}
-                </span>
+              {!allowed ? (
+                <Lock className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+              ) : (
+                item.badge !== undefined &&
+                item.badge > 0 && (
+                  <span className="tabular-nums rounded-full bg-[#D6EAD4] px-2 py-0.5 text-[10px] font-extrabold text-[#132A2E]">
+                    {item.badge}
+                  </span>
+                )
               )}
             </button>
           );
         })}
       </nav>
       <div className="border-t border-slate-700/80 p-4 text-[11px] text-slate-400">
-        <p className="font-semibold text-[#D6EAD4]">Hệ thống: Bình thường</p>
-        <p className="mt-0.5">Giám sát Escrow &amp; SDG 8/12 thời gian thực</p>
+        <p className="font-semibold text-[#D6EAD4]">Vai trò: {currentUser.roleLabel}</p>
+        <p className="mt-0.5">
+          Quyền mở: {allowedSections.length}/9 phân hệ RBAC
+        </p>
       </div>
     </div>
   );
@@ -199,17 +223,27 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#00738C] px-3.5 py-2 text-xs font-bold text-[#00738C] hover:bg-[#EFF2D8]"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Xuất CSV
-          </button>
+          {canExport && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#00738C] px-3.5 py-2 text-xs font-bold text-[#00738C] hover:bg-[#EFF2D8]"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Xuất CSV
+            </button>
+          )}
         </header>
 
         <main className="space-y-6 p-4 lg:p-6">
+          {deniedMsg && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#FCA5A5] bg-[#FEE2E2] px-4 py-2.5 text-xs font-semibold text-[#991B1B]">
+              <span>{deniedMsg}</span>
+              <button type="button" onClick={() => setDeniedMsg('')}>
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
           {exportMsg && (
             <div className="rounded-xl bg-[#D6EAD4] px-4 py-2.5 text-xs font-semibold text-[#132A2E]">
               {exportMsg}
@@ -699,21 +733,22 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
 
               <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5">
                 <h2 className="font-display text-base font-extrabold text-[#132A2E]">
-                  Phân quyền RBAC &amp; Nhật ký hoạt động (Audit Log)
+                  Nhật ký hoạt động (Audit Log — Thời gian thực)
                 </h2>
-                <ul className="mt-3 space-y-2 text-xs text-[#496267]">
-                  <li className="rounded-xl bg-[#FAFAF7] p-3">
-                    <strong className="text-[#132A2E]">Quản trị viên cấp cao:</strong> Toàn quyền
-                    cấu hình Escrow, phân quyền &amp; xuất báo cáo tài chính.
-                  </li>
-                  <li className="rounded-xl bg-[#FAFAF7] p-3">
-                    <strong className="text-[#132A2E]">Kiểm duyệt viên KYC &amp; ESG:</strong> Phê
-                    duyệt xưởng khởi nghiệp và cấp Nhãn Xanh SDG 12.
-                  </li>
-                  <li className="rounded-xl bg-[#FAFAF7] p-3">
-                    <strong className="text-[#132A2E]">CSKH &amp; Trọng tài 24/7:</strong> Giám
-                    định video đồng kiểm vỡ hỏng và giải quyết tranh chấp.
-                  </li>
+                <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto text-xs text-[#496267]">
+                  {auditLogs.map((log) => (
+                    <li key={log.id} className="rounded-xl bg-[#FAFAF7] p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="text-[#132A2E]">
+                          {log.actorName} ({log.actorRole})
+                        </strong>
+                        <span className="tabular-nums text-[10px] text-[#81B0B2]">
+                          {log.timestamp}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[#496267]">{log.action}</p>
+                    </li>
+                  ))}
                 </ul>
               </div>
             </div>
