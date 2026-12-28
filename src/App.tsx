@@ -19,6 +19,7 @@ import {
   upsertUserProfile,
 } from './lib/firebase';
 import {
+  Artisan,
   AuditLogEntry,
   AuthUser,
   BuyerPage,
@@ -81,6 +82,18 @@ export function App() {
   }, [theme]);
 
   // Shared live state across Buyer, Seller, and Admin portals
+  const [artisans, setArtisans] = useState<Artisan[]>(() => {
+    try {
+      const raw = localStorage.getItem('handy-artisans');
+      if (raw) {
+        const parsed = JSON.parse(raw) as Artisan[];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return ARTISANS;
+  });
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
   const [kycList, setKycList] = useState<KycApplication[]>(INITIAL_KYC);
@@ -168,10 +181,25 @@ export function App() {
     void upsertDocument('auditLogs', entry);
   };
 
+  const handleUpdateArtisan = (updated: Artisan) => {
+    setArtisans((prev) => {
+      const next = prev.map((a) => (a.id === updated.id ? updated : a));
+      try {
+        localStorage.setItem('handy-artisans', JSON.stringify(next));
+      } catch {
+        // ignore storage quota
+      }
+      return next;
+    });
+    void upsertDocument('artisans', updated);
+    notify(`Đã cập nhật hồ sơ gian hàng "${updated.studioName}".`);
+  };
+
   // Real-time Cloud Firestore synchronization across devices (active when VITE_FIREBASE_* is set)
   useEffect(() => {
     if (!isFirebaseConfigured) return;
 
+    void seedCollectionIfEmpty('artisans', ARTISANS);
     void seedCollectionIfEmpty('products', INITIAL_PRODUCTS);
     void seedCollectionIfEmpty('orders', INITIAL_ORDERS);
     void seedCollectionIfEmpty('kyc', INITIAL_KYC);
@@ -180,6 +208,7 @@ export function App() {
     void seedCollectionIfEmpty('disputes', INITIAL_DISPUTES);
 
     const unsubs = [
+      subscribeCollection<Artisan>('artisans', (list) => setArtisans(list)),
       subscribeCollection<Product>('products', (list) => setProducts(list)),
       subscribeCollection<Order>('orders', (list) => setOrders(list)),
       subscribeCollection<KycApplication>('kyc', (list) => setKycList(list)),
@@ -464,13 +493,19 @@ export function App() {
   );
 
   const activeArtisan = useMemo(
-    () => ARTISANS.find((a) => a.id === activeArtisanId) ?? ARTISANS[0],
-    [activeArtisanId]
+    () => artisans.find((a) => a.id === activeArtisanId) ?? artisans[0],
+    [artisans, activeArtisanId]
   );
 
   const productArtisan = useMemo(
-    () => ARTISANS.find((a) => a.id === activeProduct.artisanId) ?? ARTISANS[0],
-    [activeProduct]
+    () => artisans.find((a) => a.id === activeProduct.artisanId) ?? artisans[0],
+    [artisans, activeProduct]
+  );
+
+  const sellerOwnArtisan = useMemo(
+    () =>
+      artisans.find((a) => a.id === currentUser?.ownedArtisanId) ?? artisans[0],
+    [artisans, currentUser?.ownedArtisanId]
   );
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -525,7 +560,7 @@ export function App() {
           {buyerPage === 'home' && (
             <HomePage
               products={products}
-              artisans={ARTISANS}
+              artisans={artisans}
               wishlist={wishlist}
               onToggleWishlist={handleToggleWishlist}
               onSelectProduct={handleSelectProduct}
@@ -538,7 +573,7 @@ export function App() {
           {buyerPage === 'explore' && (
             <ExplorePage
               products={products}
-              artisans={ARTISANS}
+              artisans={artisans}
               searchQuery={searchQuery}
               setSearchQuery={setSearchQuery}
               selectedCategories={selectedCategories}
@@ -575,14 +610,17 @@ export function App() {
           {buyerPage === 'artisan' && (
             <ArtisanStorefrontPage
               artisan={activeArtisan}
-              allArtisans={ARTISANS}
+              allArtisans={artisans}
               products={products}
               wishlist={wishlist}
               currentUserName={currentUser?.name ?? 'Khách hàng Handy'}
+              ownedArtisanId={currentUser?.ownedArtisanId}
               onToggleWishlist={handleToggleWishlist}
               onSelectProduct={handleSelectProduct}
               onSelectArtisan={handleSelectArtisan}
               onOpenCustomStudio={() => navigateBuyer('custom-studio')}
+              onUpdateArtisan={handleUpdateArtisan}
+              onGoSellerCenter={() => pushNavigation('seller', buyerPage)}
             />
           )}
 
@@ -615,7 +653,7 @@ export function App() {
               wishlistProducts={
                 currentUser ? products.filter((p) => wishlist.includes(p.id)) : []
               }
-              artisans={ARTISANS}
+              artisans={artisans}
               onConfirmReceived={handleConfirmReceived}
               onSubmitFragileClaim={handleSubmitFragileClaim}
               onToggleWishlist={handleToggleWishlist}
@@ -669,7 +707,7 @@ export function App() {
       {role === 'seller' &&
         (canAccessPortal('seller') ? (
           <SellerCenterPage
-            artisan={ARTISANS[0]}
+            artisan={sellerOwnArtisan}
             products={products}
             orders={orders}
             onAddProduct={(newProd) => {
@@ -693,7 +731,8 @@ export function App() {
               );
               notify(`Đã cập nhật trạng thái đơn ${orderId}`);
             }}
-            onViewPublicStore={() => handleSelectArtisan(ARTISANS[0].id)}
+            onUpdateArtisan={handleUpdateArtisan}
+            onViewPublicStore={() => handleSelectArtisan(sellerOwnArtisan.id)}
           />
         ) : (
           <div className="mx-auto my-16 max-w-md rounded-3xl border border-[#81B0B2]/45 bg-white p-8 text-center shadow-xs">
