@@ -18,6 +18,7 @@ export interface AuthUser {
   name: string;
   email: string;
   password: string;
+  avatar?: string;
   role: AccountRole;
   roleLabel: string;
   description: string;
