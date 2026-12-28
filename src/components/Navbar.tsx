@@ -1,22 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
-  ChevronDown,
   Compass,
   Home,
   LogIn,
+  LogOut,
   Menu,
   Monitor,
   Moon,
   Paintbrush,
   Search,
+  ShieldCheck,
   ShoppingBag,
   Store,
   Sun,
   User,
   X,
 } from 'lucide-react';
-import { BuyerPage, UserRole } from '../types';
+import { AuthUser, BuyerPage, UserRole } from '../types';
 import { BrandLogo } from './BrandLogo';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -33,14 +34,9 @@ interface NavbarProps {
   cartCount: number;
   unreadNotifications: number;
   onOpenAuth: (mode: 'login' | 'kyc') => void;
-  userName: string | null;
+  onLogout: () => void;
+  currentUser: AuthUser | null;
 }
-
-const ROLE_LABELS: Record<UserRole, string> = {
-  buyer: 'Người mua',
-  seller: 'Người bán',
-  admin: 'Admin',
-};
 
 const THEME_META: Record<ThemePreference, { label: string; icon: React.ElementType }> = {
   system: { label: 'Nền theo thiết bị (bấm để đổi)', icon: Monitor },
@@ -60,18 +56,20 @@ export const Navbar: React.FC<NavbarProps> = ({
   cartCount,
   unreadNotifications,
   onOpenAuth,
-  userName,
+  onLogout,
+  currentUser,
 }) => {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const canSeller = currentUser?.allowedPortals.includes('seller') ?? false;
+  const canAdmin = currentUser?.allowedPortals.includes('admin') ?? false;
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setAccountMenuOpen(false);
-        setRoleMenuOpen(false);
         setMobileNavOpen(false);
       }
     };
@@ -95,7 +93,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      {/* Single-Row Sticky Header */}
       {role === 'buyer' ? (
         <header
           ref={menuRef}
@@ -109,7 +106,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => {
                   setMobileNavOpen((v) => !v);
                   setAccountMenuOpen(false);
-                  setRoleMenuOpen(false);
                 }}
                 aria-label={mobileNavOpen ? 'Đóng menu' : 'Mở menu điều hướng'}
                 aria-expanded={mobileNavOpen}
@@ -169,52 +165,31 @@ export const Navbar: React.FC<NavbarProps> = ({
               })}
             </nav>
 
-            {/* Right Controls: Role dropdown + Theme icon + Cart + Bell + Single Account/Auth icon */}
+            {/* Right Controls: Authorized Portal Pill (only if role permits) + Theme + Cart + Bell + Account */}
             <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-              {/* Compact Role Switcher Dropdown (desktop/tablet; also in Account menu on mobile) */}
-              <div className="relative hidden sm:block">
+              {canSeller && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setRoleMenuOpen((v) => !v);
-                    setAccountMenuOpen(false);
-                  }}
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#81B0B2]/50 bg-[#EFF2D8]/70 px-3 py-1.5 text-xs font-semibold text-[#132A2E] transition-colors hover:border-[#00738C] hover:text-[#00738C]"
-                  title="Chuyển chế độ xem"
+                  onClick={() => setRole('seller')}
+                  className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-[#00738C] bg-[#EFF2D8] px-3 py-1.5 text-xs font-bold text-[#00738C] transition-colors hover:bg-[#D6EAD4] sm:inline-flex"
                 >
-                  <span>{ROLE_LABELS[role]}</span>
-                  <ChevronDown className="h-3.5 w-3.5" />
+                  <Store className="h-3.5 w-3.5" />
+                  Kênh Người bán
                 </button>
-                {roleMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-44 overflow-hidden rounded-2xl border border-[#81B0B2]/45 bg-white p-1.5 shadow-lg">
-                    {(
-                      [
-                        { id: 'buyer', label: 'Người mua' },
-                        { id: 'seller', label: 'Kênh Người bán' },
-                        { id: 'admin', label: 'Quản trị Admin' },
-                      ] as { id: UserRole; label: string }[]
-                    ).map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => {
-                          setRole(opt.id);
-                          setRoleMenuOpen(false);
-                        }}
-                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${
-                          role === opt.id
-                            ? 'bg-[#00738C] text-white'
-                            : 'text-[#132A2E] hover:bg-[#EFF2D8]'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              )}
 
-              {/* Single Theme Cycle Icon (System -> Light -> Dark) */}
+              {canAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setRole('admin')}
+                  className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1E293B] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#00738C] sm:inline-flex"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Cổng Quản trị
+                </button>
+              )}
+
+              {/* Single Theme Cycle Icon */}
               <button
                 type="button"
                 onClick={cycleTheme}
@@ -253,29 +228,76 @@ export const Navbar: React.FC<NavbarProps> = ({
                 )}
               </button>
 
-              {/* Single Account / Login / Register Icon */}
+              {/* Single Account / Auth Icon */}
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => {
                     setAccountMenuOpen((v) => !v);
-                    setRoleMenuOpen(false);
+                    setMobileNavOpen(false);
                   }}
                   aria-label="Tài khoản, đăng nhập và đăng ký"
-                  title={userName ? `${userName} • Tài khoản` : 'Đăng nhập / Đăng ký'}
+                  title={
+                    currentUser
+                      ? `${currentUser.name} (${currentUser.roleLabel})`
+                      : 'Đăng nhập / Đăng ký'
+                  }
                   className="flex h-9 w-9 items-center justify-center rounded-full bg-[#00738C] text-xs font-bold text-white transition-colors hover:bg-[#005A6E]"
                 >
-                  {userName ? userName.charAt(0).toUpperCase() : <User className="h-[18px] w-[18px]" />}
+                  {currentUser ? (
+                    currentUser.name.charAt(0).toUpperCase()
+                  ) : (
+                    <User className="h-[18px] w-[18px]" />
+                  )}
                 </button>
 
                 {accountMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-[#81B0B2]/45 bg-white p-1.5 shadow-lg">
-                    {userName && (
+                  <div className="absolute right-0 mt-2 w-60 overflow-hidden rounded-2xl border border-[#81B0B2]/45 bg-white p-1.5 shadow-lg">
+                    {currentUser ? (
                       <div className="border-b border-[#EFF2D8] px-3 py-2">
-                        <p className="truncate text-xs font-bold text-[#132A2E]">{userName}</p>
-                        <p className="text-[11px] text-[#496267]">Thành viên Handy</p>
+                        <p className="truncate text-xs font-bold text-[#132A2E]">
+                          {currentUser.name}
+                        </p>
+                        <p className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-[#D6EAD4] px-2 py-0.5 text-[10px] font-bold text-[#132A2E]">
+                          <ShieldCheck className="h-3 w-3 text-[#00738C]" />
+                          {currentUser.roleLabel}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="border-b border-[#EFF2D8] px-3 py-2">
+                        <p className="text-xs font-bold text-[#132A2E]">Khách truy cập</p>
+                        <p className="text-[11px] text-[#496267]">Đăng nhập để phân quyền tài khoản</p>
                       </div>
                     )}
+
+                    {canSeller && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          setRole('seller');
+                        }}
+                        className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold text-[#00738C] hover:bg-[#EFF2D8]"
+                      >
+                        <Store className="h-4 w-4" />
+                        Vào Kênh Người bán
+                      </button>
+                    )}
+
+                    {canAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          setRole('admin');
+                        }}
+                        className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold text-[#00738C] hover:bg-[#EFF2D8]"
+                      >
+                        <ShieldCheck className="h-4 w-4" />
+                        Vào Cổng Quản trị Admin
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => {
@@ -287,6 +309,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <User className="h-4 w-4 text-[#00738C]" />
                       Tài khoản &amp; Đơn hàng
                     </button>
+
                     <button
                       type="button"
                       onClick={() => {
@@ -296,55 +319,43 @@ export const Navbar: React.FC<NavbarProps> = ({
                       className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#132A2E] hover:bg-[#EFF2D8]"
                     >
                       <LogIn className="h-4 w-4 text-[#00738C]" />
-                      Đăng nhập / Đổi tài khoản
+                      {currentUser ? 'Đổi tài khoản phân quyền' : 'Đăng nhập'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAccountMenuOpen(false);
-                        onOpenAuth('kyc');
-                      }}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#00738C] hover:bg-[#EFF2D8]"
-                    >
-                      <Store className="h-4 w-4" />
-                      Đăng ký khởi nghiệp (0đ)
-                    </button>
-                    {/* Mobile Role Switcher inside Account Menu */}
-                    <div className="mt-1 border-t border-[#EFF2D8] pt-1.5 sm:hidden">
-                      <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#496267]">
-                        Chuyển chế độ
-                      </p>
-                      {(
-                        [
-                          { id: 'buyer', label: 'Người mua' },
-                          { id: 'seller', label: 'Kênh Người bán' },
-                          { id: 'admin', label: 'Quản trị Admin' },
-                        ] as { id: UserRole; label: string }[]
-                      ).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            setRole(opt.id);
-                            setAccountMenuOpen(false);
-                          }}
-                          className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-left text-xs font-semibold ${
-                            role === opt.id
-                              ? 'bg-[#00738C] text-white'
-                              : 'text-[#132A2E] hover:bg-[#EFF2D8]'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
+
+                    {!canSeller && !canAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          onOpenAuth('kyc');
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#00738C] hover:bg-[#EFF2D8]"
+                      >
+                        <Store className="h-4 w-4" />
+                        Đăng ký khởi nghiệp (0đ)
+                      </button>
+                    )}
+
+                    {currentUser && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          onLogout();
+                        }}
+                        className="mt-1 flex w-full items-center gap-2 rounded-xl border-t border-[#EFF2D8] px-3 py-2 text-left text-xs font-semibold text-[#C2410C] hover:bg-[#FFF7ED]"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        Đăng xuất
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Mobile Dropdown Menu (< lg) — opens when tapping Hamburger Menu icon */}
+          {/* Mobile Dropdown Menu (< lg) */}
           {mobileNavOpen && (
             <nav
               aria-label="Menu di động"
@@ -384,41 +395,49 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
         </header>
       ) : (
-        /* Compact single bar when inside Seller Center or Admin Portal */
+        /* Authorized Portal Top Bar (Seller or Admin) */
         <div className="sticky top-0 z-40 border-b border-[#81B0B2]/30 bg-white/95 backdrop-blur-md">
           <div className="mx-auto flex h-12 max-w-[1280px] items-center justify-between gap-2 px-4 lg:px-6">
-            <div className="inline-flex items-center gap-1 rounded-lg border border-[#81B0B2]/45 bg-[#FAFAF7] p-0.5">
-              {(
-                [
-                  { id: 'buyer', label: 'Người mua' },
-                  { id: 'seller', label: 'Kênh Người bán' },
-                  { id: 'admin', label: 'Quản trị Admin' },
-                ] as { id: UserRole; label: string }[]
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setRole(tab.id)}
-                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                    role === tab.id
-                      ? 'bg-[#00738C] text-white'
-                      : 'text-[#496267] hover:text-[#00738C]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D6EAD4] px-3 py-1 text-[11px] font-bold text-[#132A2E]">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#00738C]" />
+                {currentUser?.name} • {currentUser?.roleLabel}
+              </span>
+              <button
+                type="button"
+                onClick={() => setRole('buyer')}
+                className="rounded-full border border-[#81B0B2]/50 bg-[#FAFAF7] px-3 py-1 text-[11px] font-semibold text-[#132A2E] hover:border-[#00738C] hover:text-[#00738C]"
+              >
+                ← Xem trang Người mua
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={cycleTheme}
-              title={THEME_META[theme].label}
-              aria-label={THEME_META[theme].label}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[#132A2E] hover:bg-[#EFF2D8] hover:text-[#00738C]"
-            >
-              <ThemeIcon className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onOpenAuth('login')}
+                className="rounded-full border border-[#81B0B2]/50 px-3 py-1 text-[11px] font-semibold text-[#132A2E] hover:bg-[#EFF2D8]"
+              >
+                Đổi tài khoản
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#C2410C] hover:bg-[#FFF7ED]"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Đăng xuất</span>
+              </button>
+              <button
+                type="button"
+                onClick={cycleTheme}
+                title={THEME_META[theme].label}
+                aria-label={THEME_META[theme].label}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[#132A2E] hover:bg-[#EFF2D8] hover:text-[#00738C]"
+              >
+                <ThemeIcon className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
       )}
