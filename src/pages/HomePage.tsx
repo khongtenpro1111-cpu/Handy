@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Box,
@@ -44,6 +44,41 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [heroShape, setHeroShape] = useState<CraftShape3D>('vase');
   const [heroColor, setHeroColor] = useState<string>('#00738C');
   const [showPackaging, setShowPackaging] = useState<boolean>(false);
+
+  // Mobile auto-scrolling category carousel
+  const catTrackRef = useRef<HTMLDivElement>(null);
+  const [activeCatIdx, setActiveCatIdx] = useState(0);
+  const catPausedRef = useRef(false);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const el = catTrackRef.current;
+      if (!el || catPausedRef.current) return;
+      // Only auto-slide when horizontal scrolling is active (mobile/tablet < lg)
+      if (el.scrollWidth <= el.clientWidth + 8) return;
+
+      setActiveCatIdx((prev) => {
+        const next = (prev + 1) % CATEGORY_META.length;
+        const card = el.children[next] as HTMLElement | undefined;
+        if (card) {
+          el.scrollTo({ left: card.offsetLeft - el.offsetLeft, behavior: 'smooth' });
+        }
+        return next;
+      });
+    }, 3200);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const jumpToCategoryCard = (idx: number) => {
+    const el = catTrackRef.current;
+    setActiveCatIdx(idx);
+    if (!el) return;
+    const card = el.children[idx] as HTMLElement | undefined;
+    if (card) {
+      el.scrollTo({ left: card.offsetLeft - el.offsetLeft, behavior: 'smooth' });
+    }
+  };
 
   return (
     <div className="space-y-12 pb-16 lg:space-y-16">
@@ -192,13 +227,40 @@ export const HomePage: React.FC<HomePageProps> = ({
           </button>
         </div>
 
-        <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-4 lg:gap-6 lg:overflow-visible lg:pb-0">
+        <div
+          ref={catTrackRef}
+          onTouchStart={() => {
+            catPausedRef.current = true;
+          }}
+          onTouchEnd={() => {
+            window.setTimeout(() => {
+              catPausedRef.current = false;
+            }, 4000);
+          }}
+          onMouseEnter={() => {
+            catPausedRef.current = true;
+          }}
+          onMouseLeave={() => {
+            catPausedRef.current = false;
+          }}
+          onScroll={() => {
+            const el = catTrackRef.current;
+            if (!el || el.scrollWidth <= el.clientWidth + 8) return;
+            const step = 266; // card 250px + gap 16px
+            const idx = Math.min(
+              CATEGORY_META.length - 1,
+              Math.max(0, Math.round(el.scrollLeft / step))
+            );
+            setActiveCatIdx(idx);
+          }}
+          className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-4 lg:gap-6 lg:overflow-visible lg:pb-0"
+        >
           {CATEGORY_META.map((cat) => (
             <button
               key={cat.id}
               type="button"
               onClick={() => onSelectCategory(cat.id)}
-              className="group relative flex w-[250px] shrink-0 flex-col overflow-hidden rounded-2xl border border-[#81B0B2]/35 bg-white text-left transition-all duration-200 hover:shadow-md lg:w-auto"
+              className="group relative flex w-[250px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[#81B0B2]/35 bg-white text-left transition-all duration-200 hover:shadow-md lg:w-auto"
             >
               <div className="aspect-[4/3] w-full overflow-hidden bg-[#EFF2D8]">
                 <img
@@ -216,6 +278,21 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </p>
               </div>
             </button>
+          ))}
+        </div>
+
+        {/* Mobile Carousel Dots */}
+        <div className="mt-3 flex items-center justify-center gap-1.5 lg:hidden">
+          {CATEGORY_META.map((cat, idx) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => jumpToCategoryCard(idx)}
+              aria-label={`Chuyển đến danh mục ${cat.shortTitle}`}
+              className={`h-2 rounded-full transition-all ${
+                activeCatIdx === idx ? 'w-6 bg-[#00738C]' : 'w-2 bg-[#81B0B2]/50'
+              }`}
+            />
           ))}
         </div>
       </section>
