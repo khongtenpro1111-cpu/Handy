@@ -12,9 +12,9 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   compact = false,
 }) => {
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-1.5 sm:gap-2.5">
       <div
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl sm:h-9 sm:w-9 ${
           inverted ? 'bg-white text-[#00738C]' : 'bg-[#00738C] text-white'
         }`}
       >
@@ -48,7 +48,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       </div>
       <div className="leading-tight">
         <span
-          className={`block font-display text-xl font-extrabold tracking-tight ${
+          className={`block font-display text-lg font-extrabold tracking-tight sm:text-xl ${
             inverted ? 'text-white' : 'text-[#00738C]'
           }`}
         >
