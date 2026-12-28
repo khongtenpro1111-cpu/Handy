@@ -1,6 +1,7 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import {
   collection,
+  deleteDoc,
   doc,
   Firestore,
   getDocs,
@@ -46,6 +47,15 @@ export async function upsertDocument<T extends { id: string }>(
     await setDoc(doc(db, collectionName, item.id), stripUndefined(item), { merge: true });
   } catch (err) {
     console.warn(`[Handy Firebase] Không thể đồng bộ ${collectionName}/${item.id}:`, err);
+  }
+}
+
+export async function deleteDocument(collectionName: string, id: string): Promise<void> {
+  if (!db) return;
+  try {
+    await deleteDoc(doc(db, collectionName, id));
+  } catch (err) {
+    console.warn(`[Handy Firebase] Không thể xóa ${collectionName}/${id}:`, err);
   }
 }
 
