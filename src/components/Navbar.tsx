@@ -61,6 +61,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const canSeller = currentUser?.allowedPortals.includes('seller') ?? false;
@@ -71,6 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setAccountMenuOpen(false);
         setMobileNavOpen(false);
+        setMobileSearchOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -87,6 +89,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setMobileSearchOpen(false);
     if (role !== 'buyer') setRole('buyer');
     navigateBuyer('explore');
   };
@@ -125,15 +128,18 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             </div>
 
-            {/* Search */}
-            <form onSubmit={handleSearchSubmit} className="relative min-w-0 flex-1 max-w-xs">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#81B0B2]" />
+            {/* Search Input (Tablet / Desktop >= sm) */}
+            <form
+              onSubmit={handleSearchSubmit}
+              className="relative hidden min-w-0 flex-1 max-w-xs sm:block"
+            >
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#81B0B2]" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm kiếm"
-                className="w-full min-w-0 rounded-full border border-[#81B0B2]/50 bg-[#FAFAF7] py-1.5 pl-9 pr-3 text-sm text-[#132A2E] placeholder:text-[#496267]/75 transition-colors focus:border-[#00738C] focus:bg-white focus:outline-none sm:py-2 sm:pl-10 sm:pr-4"
+                className="w-full min-w-0 rounded-full border border-[#81B0B2]/50 bg-[#FAFAF7] py-2 pl-10 pr-4 text-sm text-[#132A2E] placeholder:text-[#496267]/75 transition-colors focus:border-[#00738C] focus:bg-white focus:outline-none"
               />
             </form>
 
@@ -165,8 +171,25 @@ export const Navbar: React.FC<NavbarProps> = ({
               })}
             </nav>
 
-            {/* Right Controls: Authorized Portal Pill (only if role permits) + Theme + Cart + Bell + Account */}
+            {/* Right Controls: Mobile Search Icon + Authorized Portal Pill + Theme + Cart + Bell + Account */}
             <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+              {/* Mobile Search Icon Button (< sm) */}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileSearchOpen((v) => !v);
+                  setMobileNavOpen(false);
+                  setAccountMenuOpen(false);
+                }}
+                aria-label="Tìm kiếm"
+                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors sm:hidden ${
+                  mobileSearchOpen
+                    ? 'bg-[#D6EAD4] text-[#00738C]'
+                    : 'text-[#132A2E] hover:bg-[#EFF2D8] hover:text-[#00738C]'
+                }`}
+              >
+                <Search className="h-[18px] w-[18px]" />
+              </button>
               {canSeller && (
                 <button
                   type="button"
@@ -362,6 +385,32 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Mobile Expandable Search Bar (< sm) */}
+          {mobileSearchOpen && (
+            <form
+              onSubmit={handleSearchSubmit}
+              className="flex items-center gap-2 border-t border-[#EFF2D8] bg-white px-3 py-2.5 shadow-md sm:hidden"
+            >
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#81B0B2]" />
+                <input
+                  autoFocus
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm kiếm sản phẩm, nghệ nhân..."
+                  className="w-full rounded-full border border-[#81B0B2]/60 bg-[#FAFAF7] py-2 pl-10 pr-4 text-sm text-[#132A2E] focus:border-[#00738C] focus:bg-white focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                className="shrink-0 rounded-full bg-[#00738C] px-4 py-2 text-xs font-bold text-white"
+              >
+                Tìm
+              </button>
+            </form>
+          )}
 
           {/* Mobile Dropdown Menu (< lg) */}
           {mobileNavOpen && (
