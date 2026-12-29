@@ -17,6 +17,8 @@ import { formatVND } from '../data/mockData';
 
 interface CartCheckoutPageProps {
   items: CartItem[];
+  defaultBuyerName?: string;
+  fragileInsuranceFee?: number;
   onUpdateQty: (id: string, delta: number) => void;
   onRemoveItem: (id: string) => void;
   onPlaceOrder: (payload: {
@@ -33,6 +35,8 @@ interface CartCheckoutPageProps {
 
 export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
   items,
+  defaultBuyerName,
+  fragileInsuranceFee = 35000,
   onUpdateQty,
   onRemoveItem,
   onPlaceOrder,
@@ -42,7 +46,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [fragileInsurance, setFragileInsurance] = useState(true);
   const [carrier, setCarrier] = useState<'GHN' | 'GHTK' | 'Viettel Post'>('GHN');
-  const [buyerName, setBuyerName] = useState('Nguyễn Thảo Linh');
+  const [buyerName, setBuyerName] = useState(defaultBuyerName || 'Nguyễn Thảo Linh');
   const [phone, setPhone] = useState('0912 345 678');
   const [address, setAddress] = useState('42 Trần Hưng Đạo, Quận Hoàn Kiếm, Hà Nội');
   const [paymentMethod, setPaymentMethod] = useState<'MoMo' | 'VNPay' | 'VietQR' | 'Card' | 'COD'>(
@@ -53,7 +57,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const hasCustom = items.some((i) => i.orderType === 'custom');
   const shippingFee = items.length > 0 ? 32000 : 0;
-  const insuranceFee = items.length > 0 && fragileInsurance ? 35000 : 0;
+  const insuranceFee = items.length > 0 && fragileInsurance ? fragileInsuranceFee : 0;
   const total = subtotal + shippingFee + insuranceFee;
   const isCod = paymentMethod === 'COD';
   const depositNow = isCod ? (hasCustom ? Math.round(total * 0.5) : 0) : hasCustom ? Math.round(total * 0.5) : total;
@@ -283,7 +287,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[#00738C]">
                     <PackageCheck className="h-4 w-4" />
-                    Gói vận chuyển đặc biệt cho hàng thủ công / dễ vỡ (+35.000đ)
+                    Gói vận chuyển đặc biệt cho hàng thủ công / dễ vỡ (+{formatVND(fragileInsuranceFee)})
                   </span>
                   <span className="rounded-full bg-[#D6EAD4] px-2.5 py-0.5 text-[11px] font-bold text-[#132A2E]">
                     Khuyên dùng cho gốm &amp; tranh
