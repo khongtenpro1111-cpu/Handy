@@ -36,7 +36,7 @@ export const PoliciesPage: React.FC = () => {
     {
       id: 'cskh-welcome',
       sender: 'cskh',
-      text: 'Xin chào! Đội ngũ CSKH & Trọng tài Escrow 24/7 của Handy sẵn sàng hỗ trợ bạn về đơn hàng, đồng kiểm 48h, bảo hiểm vỡ hỏng 100% hoặc đăng ký mở xưởng. Bạn cần hỗ trợ nội dung nào?',
+      text: 'Xin chào! Đội ngũ CSKH & Hỗ trợ Escrow 24/7 của Handy sẵn sàng hỗ trợ bạn về đơn hàng, đồng kiểm 48h, bảo hiểm vỡ hỏng 100% hoặc đăng ký mở xưởng. Bạn cần hỗ trợ nội dung nào?',
       time: 'Vừa xong',
     },
   ]);
@@ -65,7 +65,7 @@ export const PoliciesPage: React.FC = () => {
       return 'Mở gian hàng khởi nghiệp trên Handy hoàn toàn 0đ (chỉ thu phí sàn minh bạch 3–5% khi đơn thành công). Bạn bấm biểu tượng Tài khoản góc phải → "Đăng ký khởi nghiệp (0đ)" để nộp hồ sơ KYC, đội kiểm duyệt sẽ xét duyệt trong 15–30 phút.';
     }
     if (lower.includes('gấp') || lower.includes('đơn hàng') || lower.includes('tranh chấp')) {
-      return 'Bạn vui lòng gửi mã đơn hàng (ví dụ HDY-1229-xxxx) ngay tại đây hoặc gọi trực tiếp Hotline 1900 6868 12 để trọng tài viên Escrow kiểm tra và xử lý ưu tiên trong vòng 15 phút nhé.';
+      return 'Bạn vui lòng gửi mã đơn hàng (ví dụ HDY-1229-xxxx) ngay tại đây hoặc gọi trực tiếp Hotline 1900 6868 12 để đội ngũ CSKH Handy kiểm tra và xử lý ưu tiên trong vòng 15 phút nhé.';
     }
     return `CSKH Handy đã tiếp nhận yêu cầu "${text.slice(0, 70)}". Chuyên viên hỗ trợ đang kiểm tra thông tin và sẽ phản hồi chi tiết ngay cho bạn — hoặc bạn có thể gọi nhanh Hotline 1900 6868 12.`;
   };
