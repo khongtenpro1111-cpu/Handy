@@ -425,9 +425,15 @@ export function App() {
     const deposit = isCod ? (hasCustom ? Math.round(total * 0.5) : 0) : hasCustom ? Math.round(total * 0.5) : total;
     const artisan = artisans.find((a) => a.id === first.product.artisanId) ?? artisans[0];
 
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const createdAt = `${pad(now.getHours())}:${pad(now.getMinutes())} • ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+    const deadline = new Date(now.getTime() + (hasCustom ? 6 : 3) * 24 * 60 * 60 * 1000);
+    const deadlineDate = `${pad(deadline.getDate())}/${pad(deadline.getMonth() + 1)}/${deadline.getFullYear()}`;
+
     const newOrder: Order = {
-      id: `HDY-2612-${Math.floor(8850 + Math.random() * 900)}`,
-      createdAt: '27/12/2026',
+      id: `HDY-${pad(now.getMonth() + 1)}${pad(now.getDate())}-${Math.floor(1000 + Math.random() * 8999)}`,
+      createdAt,
       buyerName: payload.buyerName,
       artisanId: artisan.id,
       artisanName: artisan.studioName,
@@ -446,7 +452,7 @@ export function App() {
       fragileInsurance: payload.fragileInsurance,
       carrier: payload.carrier,
       status: 'pending',
-      deadlineDate: '02/01/2027',
+      deadlineDate,
       packagingVerified: false,
     };
 
