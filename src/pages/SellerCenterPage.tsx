@@ -49,6 +49,8 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
   onViewPublicStore,
 }) => {
   const [tab, setTab] = useState<SellerTab>('products');
+  const [orderScope, setOrderScope] = useState<'studio' | 'all'>('all');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | Order['status']>('all');
   const [customPaused, setCustomPaused] = useState(false);
   const [showNewModal, setShowNewModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -136,7 +138,20 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
   const [withdrawnMsg, setWithdrawnMsg] = useState('');
 
   const sellerProducts = products.filter((p) => p.artisanId === artisan.id);
-  const sellerOrders = orders.filter((o) => o.artisanId === artisan.id);
+  const studioOrders = orders.filter((o) => o.artisanId === artisan.id);
+  const statusWeight: Record<Order['status'], number> = {
+    pending: 0,
+    crafting: 1,
+    shipping: 2,
+    inspecting_48h: 3,
+    disputed: 4,
+    completed: 5,
+  };
+  const scopedOrders = (orderScope === 'studio' ? studioOrders : orders)
+    .filter((o) => orderStatusFilter === 'all' || o.status === orderStatusFilter)
+    .sort((a, b) => statusWeight[a.status] - statusWeight[b.status] || b.id.localeCompare(a.id));
+  const sellerOrders = studioOrders;
+  const pendingCount = orders.filter((o) => o.status === 'pending').length;
   const customOrders = sellerOrders.filter((o) => o.orderType === 'custom');
   const escrowTotal = sellerOrders.reduce((s, o) => s + o.escrowHeldAmount, 0);
   const completedRevenue = sellerOrders
@@ -441,74 +456,166 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
 
         {/* TAB 2: Orders & Custom */}
         {tab === 'orders' && (
-          <div className="mt-6 overflow-hidden rounded-2xl border border-[#81B0B2]/35 bg-white">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#EFF2D8] text-[#132A2E]">
-                  <tr>
-                    <th className="px-4 py-3 font-bold">Mã đơn &amp; Khách</th>
-                    <th className="px-4 py-3 font-bold">Tác phẩm &amp; Yêu cầu Custom</th>
-                    <th className="px-4 py-3 font-bold">Giá trị / Escrow</th>
-                    <th className="px-4 py-3 font-bold">Hạn giao</th>
-                    <th className="px-4 py-3 font-bold">Thao tác vận hành</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#EFF2D8]">
-                  {sellerOrders.map((o) => (
-                    <tr key={o.id} className="hover:bg-[#FAFAF7]">
-                      <td className="px-4 py-3.5">
-                        <p className="font-bold text-[#00738C]">{o.id}</p>
-                        <p className="text-[#496267]">{o.buyerName}</p>
-                      </td>
-                      <td className="max-w-xs px-4 py-3.5">
-                        <p className="font-semibold text-[#132A2E]">{o.productName}</p>
-                        {o.customNote && (
-                          <p className="mt-0.5 text-[11px] text-[#00738C]">Custom: {o.customNote}</p>
-                        )}
-                      </td>
-                      <td className="tabular-nums px-4 py-3.5">
-                        <p className="font-bold text-[#132A2E]">{formatVND(o.totalAmount)}</p>
-                        <p className="text-[11px] text-[#496267]">
-                          Escrow: {formatVND(o.escrowHeldAmount)}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3.5 font-semibold text-[#132A2E]">{o.deadlineDate}</td>
-                      <td className="px-4 py-3.5">
-                        {o.status === 'pending' && (
-                          <button
-                            type="button"
-                            onClick={() => onUpdateOrderStatus(o.id, 'crafting')}
-                            className="rounded-full bg-[#00738C] px-3 py-1.5 text-[11px] font-bold text-white"
-                          >
-                            Xác nhận &amp; Bắt đầu chế tác
-                          </button>
-                        )}
-                        {o.status === 'crafting' && (
-                          <button
-                            type="button"
-                            onClick={() => onUpdateOrderStatus(o.id, 'inspecting_48h')}
-                            className="rounded-full bg-[#97A675] px-3 py-1.5 text-[11px] font-bold text-white"
-                          >
-                            Gửi ảnh duyệt &amp; Tạo mã {o.carrier}
-                          </button>
-                        )}
-                        {o.status === 'inspecting_48h' && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF2D8] px-3 py-1 text-[11px] font-semibold text-[#00738C]">
-                            <Clock className="h-3 w-3" />
-                            Chờ khách đồng kiểm 48h
-                          </span>
-                        )}
-                        {o.status === 'completed' && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#D6EAD4] px-3 py-1 text-[11px] font-bold text-[#132A2E]">
-                            <CheckCircle2 className="h-3 w-3 text-[#00738C]" />
-                            Đã giải ngân
-                          </span>
-                        )}
-                      </td>
+          <div className="mt-6 space-y-4">
+            {/* Scope & Status Filters */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#81B0B2]/35 bg-white p-3.5">
+              <div className="inline-flex rounded-full border border-[#81B0B2]/45 bg-[#FAFAF7] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setOrderScope('all')}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                    orderScope === 'all' ? 'bg-[#00738C] text-white' : 'text-[#496267]'
+                  }`}
+                >
+                  Tất cả đơn trên sàn ({orders.length})
+                  {pendingCount > 0 && (
+                    <span className="ml-1.5 rounded-full bg-[#D6EAD4] px-1.5 py-0.5 text-[10px] font-extrabold text-[#132A2E]">
+                      {pendingCount} mới
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOrderScope('studio')}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                    orderScope === 'studio' ? 'bg-[#00738C] text-white' : 'text-[#496267]'
+                  }`}
+                >
+                  Riêng {artisan.studioName} ({studioOrders.length})
+                </button>
+              </div>
+
+              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+                {(
+                  [
+                    { id: 'all', label: 'Tất cả' },
+                    { id: 'pending', label: 'Chờ duyệt' },
+                    { id: 'crafting', label: 'Đang chế tác' },
+                    { id: 'shipping', label: 'Đang giao' },
+                    { id: 'inspecting_48h', label: 'Chờ đồng kiểm 48h' },
+                    { id: 'completed', label: 'Hoàn thành' },
+                  ] as const
+                ).map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setOrderStatusFilter(st.id)}
+                    className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                      orderStatusFilter === st.id
+                        ? 'bg-[#D6EAD4] text-[#00738C]'
+                        : 'bg-[#FAFAF7] text-[#496267] hover:bg-[#EFF2D8]'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="overflow-hidden rounded-2xl border border-[#81B0B2]/35 bg-white">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#EFF2D8] text-[#132A2E]">
+                    <tr>
+                      <th className="px-4 py-3 font-bold">Mã đơn &amp; Khách</th>
+                      <th className="px-4 py-3 font-bold">Tác phẩm &amp; Xưởng</th>
+                      <th className="px-4 py-3 font-bold">Giá trị / Escrow</th>
+                      <th className="px-4 py-3 font-bold">Hạn giao</th>
+                      <th className="px-4 py-3 font-bold">Thao tác nhận &amp; duyệt đơn</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFF2D8]">
+                    {scopedOrders.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-8 text-center text-xs text-[#496267]">
+                          Chưa có đơn hàng nào ở trạng thái này.
+                        </td>
+                      </tr>
+                    ) : (
+                      scopedOrders.map((o) => (
+                        <tr key={o.id} className="hover:bg-[#FAFAF7]">
+                          <td className="px-4 py-3.5">
+                            <p className="font-bold text-[#00738C]">{o.id}</p>
+                            <p className="text-[#496267]">{o.buyerName}</p>
+                            <p className="text-[10px] text-[#81B0B2]">{o.createdAt}</p>
+                          </td>
+                          <td className="max-w-xs px-4 py-3.5">
+                            <p className="font-semibold text-[#132A2E]">{o.productName}</p>
+                            <p className="text-[11px] text-[#496267]">Xưởng: {o.artisanName}</p>
+                            {o.customNote && (
+                              <p className="mt-0.5 text-[11px] text-[#00738C]">
+                                Tùy chỉnh: {o.customNote}
+                              </p>
+                            )}
+                          </td>
+                          <td className="tabular-nums px-4 py-3.5">
+                            <p className="font-bold text-[#132A2E]">{formatVND(o.totalAmount)}</p>
+                            <p className="text-[11px] text-[#496267]">
+                              {o.escrowHeldAmount > 0
+                                ? `Escrow: ${formatVND(o.escrowHeldAmount)}`
+                                : 'Thanh toán COD / Đã giải ngân'}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3.5 font-semibold text-[#132A2E]">
+                            {o.deadlineDate}
+                            {o.trackingCode && (
+                              <p className="mt-0.5 font-mono text-[10px] text-[#00738C]">
+                                {o.trackingCode}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3.5">
+                            {o.status === 'pending' && (
+                              <button
+                                type="button"
+                                onClick={() => onUpdateOrderStatus(o.id, 'crafting')}
+                                className="rounded-full bg-[#00738C] px-3.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#005A6E]"
+                              >
+                                Nhận đơn &amp; Bắt đầu chế tác
+                              </button>
+                            )}
+                            {o.status === 'crafting' && (
+                              <button
+                                type="button"
+                                onClick={() => onUpdateOrderStatus(o.id, 'shipping')}
+                                className="rounded-full bg-[#97A675] px-3.5 py-1.5 text-[11px] font-bold text-white hover:opacity-90"
+                              >
+                                Đóng gói 3 lớp &amp; Giao {o.carrier}
+                              </button>
+                            )}
+                            {o.status === 'shipping' && (
+                              <button
+                                type="button"
+                                onClick={() => onUpdateOrderStatus(o.id, 'inspecting_48h')}
+                                className="rounded-full border border-[#00738C] bg-[#EFF2D8] px-3.5 py-1.5 text-[11px] font-bold text-[#00738C] hover:bg-[#00738C] hover:text-white"
+                              >
+                                Xác nhận đã giao (Mở đồng kiểm 48h)
+                              </button>
+                            )}
+                            {o.status === 'inspecting_48h' && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF2D8] px-3 py-1 text-[11px] font-semibold text-[#00738C]">
+                                <Clock className="h-3 w-3" />
+                                Chờ khách đồng kiểm 48h
+                              </span>
+                            )}
+                            {o.status === 'completed' && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#D6EAD4] px-3 py-1 text-[11px] font-bold text-[#132A2E]">
+                                <CheckCircle2 className="h-3 w-3 text-[#00738C]" />
+                                Hoàn thành • Đã giải ngân
+                              </span>
+                            )}
+                            {o.status === 'disputed' && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#FEE2E2] px-3 py-1 text-[11px] font-bold text-[#991B1B]">
+                                Đang giám định bảo hiểm
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
