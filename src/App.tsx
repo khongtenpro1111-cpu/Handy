@@ -495,6 +495,7 @@ export function App() {
     const newOrder: Order = {
       id: `HDY-${pad(now.getMonth() + 1)}${pad(now.getDate())}-${Math.floor(1000 + Math.random() * 8999)}`,
       createdAt,
+      buyerId: currentUser?.id,
       buyerName: payload.buyerName,
       artisanId: artisan.id,
       artisanName: artisan.studioName,
@@ -584,6 +585,30 @@ export function App() {
     [artisans, currentUser?.ownedArtisanId]
   );
 
+  const myBuyerOrders = useMemo(() => {
+    if (!currentUser) return [];
+    return orders.filter(
+      (o) =>
+        (o.buyerId && o.buyerId === currentUser.id) ||
+        (!o.buyerId &&
+          o.buyerName.trim().toLowerCase() === currentUser.name.trim().toLowerCase())
+    );
+  }, [orders, currentUser]);
+
+  const myNotificationOrders = useMemo(() => {
+    if (!currentUser) return [];
+    if (currentUser.ownedArtisanId) {
+      return orders.filter(
+        (o) =>
+          o.artisanId === currentUser.ownedArtisanId ||
+          (o.buyerId && o.buyerId === currentUser.id) ||
+          (!o.buyerId &&
+            o.buyerName.trim().toLowerCase() === currentUser.name.trim().toLowerCase())
+      );
+    }
+    return myBuyerOrders;
+  }, [orders, currentUser, myBuyerOrders]);
+
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
@@ -600,7 +625,7 @@ export function App() {
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         cartCount={cartCount}
-        orders={orders}
+        orders={myNotificationOrders}
         onOpenAuth={(m) => setAuthModalMode(m)}
         onLogout={() => {
           setCurrentUser(null);
@@ -723,7 +748,7 @@ export function App() {
                   : 'Chưa đăng nhập tài khoản'
               }
               canAccessSeller={canAccessPortal('seller')}
-              orders={currentUser ? orders : []}
+              orders={myBuyerOrders}
               wishlistProducts={
                 currentUser ? products.filter((p) => wishlist.includes(p.id)) : []
               }
