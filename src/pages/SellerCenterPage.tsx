@@ -537,7 +537,10 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
                           <td className="px-4 py-3.5">
                             <p className="font-bold text-[#00738C]">{o.id}</p>
                             <p className="text-[#496267]">{o.buyerName}</p>
-                            <p className="text-[10px] text-[#81B0B2]">{o.createdAt}</p>
+                            <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#496267]">
+                              <Clock className="h-3 w-3 text-[#81B0B2]" />
+                              Đặt lúc: {o.createdAt}
+                            </p>
                           </td>
                           <td className="max-w-xs px-4 py-3.5">
                             <p className="font-semibold text-[#132A2E]">{o.productName}</p>
