@@ -205,6 +205,32 @@ export function App() {
   const [claims, setClaims] = useState<FragileClaim[]>(INITIAL_CLAIMS);
   const [esgAudits, setEsgAudits] = useState<EsgAuditItem[]>(INITIAL_ESG_AUDITS);
   const [disputes, setDisputes] = useState<DisputeTicket[]>(INITIAL_DISPUTES);
+  const [platformConfig, setPlatformConfig] = useState<{
+    platformFeePercent: number;
+    fragileInsuranceFee: number;
+  }>(() => {
+    try {
+      const raw = localStorage.getItem('handy-platform-config');
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          platformFeePercent?: number;
+          fragileInsuranceFee?: number;
+        };
+        if (
+          typeof parsed.platformFeePercent === 'number' &&
+          typeof parsed.fragileInsuranceFee === 'number'
+        ) {
+          return {
+            platformFeePercent: parsed.platformFeePercent,
+            fragileInsuranceFee: parsed.fragileInsuranceFee,
+          };
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return { platformFeePercent: 4, fragileInsuranceFee: 35000 };
+  });
 
   // Buyer UI state
   const [searchQuery, setSearchQuery] = useState('');
@@ -536,7 +562,8 @@ export function App() {
   }): Order => {
     const first = cart[0];
     const subtotal = cart.reduce((sum, i) => sum + i.product.price * i.quantity, 0);
-    const total = subtotal + 32000 + (payload.fragileInsurance ? 35000 : 0);
+    const total =
+      subtotal + 32000 + (payload.fragileInsurance ? platformConfig.fragileInsuranceFee : 0);
     const hasCustom = cart.some((i) => i.orderType === 'custom');
     const isCod = payload.paymentMethod === 'COD';
     const deposit = isCod ? (hasCustom ? Math.round(total * 0.5) : 0) : hasCustom ? Math.round(total * 0.5) : total;
@@ -782,6 +809,8 @@ export function App() {
           {buyerPage === 'cart' && (
             <CartCheckoutPage
               items={cart}
+              defaultBuyerName={currentUser?.name}
+              fragileInsuranceFee={platformConfig.fragileInsuranceFee}
               onUpdateQty={handleUpdateQty}
               onRemoveItem={handleRemoveCartItem}
               onPlaceOrder={handlePlaceOrder}
@@ -865,6 +894,7 @@ export function App() {
             artisan={sellerOwnArtisan}
             products={products}
             orders={orders}
+            platformFeePercent={platformConfig.platformFeePercent}
             onAddProduct={(newProd) => {
               setProducts((prev) => [newProd, ...prev]);
               void upsertDocument('products', newProd);
@@ -963,6 +993,20 @@ export function App() {
             esgAudits={esgAudits}
             disputes={disputes}
             auditLogs={auditLogs}
+            platformFeePercent={platformConfig.platformFeePercent}
+            fragileInsuranceFee={platformConfig.fragileInsuranceFee}
+            onSavePlatformConfig={(cfg) => {
+              setPlatformConfig(cfg);
+              try {
+                localStorage.setItem('handy-platform-config', JSON.stringify(cfg));
+              } catch {
+                // ignore
+              }
+              appendAuditLog(
+                `Cập nhật cấu hình hệ thống: Phí sàn ${cfg.platformFeePercent}%, Bảo hiểm 3 lớp ${cfg.fragileInsuranceFee.toLocaleString('vi-VN')}₫`
+              );
+              notify('Đã lưu cấu hình phí sàn & bảo hiểm vỡ hỏng');
+            }}
             onUpdateKyc={(id, status) => {
               setKycList((prev) =>
                 prev.map((k) => {
