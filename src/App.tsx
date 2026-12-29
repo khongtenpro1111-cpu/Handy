@@ -60,6 +60,33 @@ function loadSavedProfile(user: AuthUser): AuthUser {
   }
 }
 
+function loadUserStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+const DEFAULT_BUYER_CART: CartItem[] = [
+  {
+    id: 'cart-init-1',
+    product: INITIAL_PRODUCTS[0],
+    quantity: 1,
+    orderType: 'custom',
+    customSpec: {
+      shape: 'vase',
+      colorName: 'Men Ngọc Lam',
+      colorHex: '#00738C',
+      finish: 'gloss',
+      engravingText: 'An Yên 2026',
+      note: 'Đóng hộp quà tặng kèm thiệp giấy hạt giống',
+    },
+  },
+];
+
 export function App() {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
     try {
@@ -184,23 +211,52 @@ export function App() {
   const [selectedCategories, setSelectedCategories] = useState<CraftCategoryId[]>([]);
   const [activeProductId, setActiveProductId] = useState<string>(initialRoute.activeProductId);
   const [activeArtisanId, setActiveArtisanId] = useState<string>(initialRoute.activeArtisanId);
-  const [wishlist, setWishlist] = useState<string[]>(['prd-01', 'prd-04']);
-  const [cart, setCart] = useState<CartItem[]>([
-    {
-      id: 'cart-init-1',
-      product: INITIAL_PRODUCTS[0],
-      quantity: 1,
-      orderType: 'custom',
-      customSpec: {
-        shape: 'vase',
-        colorName: 'Men Ngọc Lam',
-        colorHex: '#00738C',
-        finish: 'gloss',
-        engravingText: 'An Yên 2026',
-        note: 'Đóng hộp quà tặng kèm thiệp giấy hạt giống',
-      },
-    },
-  ]);
+  const [wishlist, setWishlist] = useState<string[]>(() => {
+    if (!currentUser) return [];
+    const fallback = currentUser.id === 'acc-buyer' ? ['prd-01', 'prd-04'] : [];
+    return loadUserStorage<string[]>(`handy-wishlist-${currentUser.id}`, fallback);
+  });
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    if (!currentUser) return [];
+    const fallback = currentUser.id === 'acc-buyer' ? DEFAULT_BUYER_CART : [];
+    return loadUserStorage<CartItem[]>(`handy-cart-${currentUser.id}`, fallback);
+  });
+
+  // Switch cart & wishlist cleanly whenever the active account changes
+  const prevUserIdRef = useRef<string | null>(currentUser?.id ?? null);
+  useEffect(() => {
+    const nextId = currentUser?.id ?? null;
+    if (prevUserIdRef.current === nextId) return;
+    prevUserIdRef.current = nextId;
+    if (!nextId) {
+      setWishlist([]);
+      setCart([]);
+      return;
+    }
+    const wlFallback = nextId === 'acc-buyer' ? ['prd-01', 'prd-04'] : [];
+    const cartFallback = nextId === 'acc-buyer' ? DEFAULT_BUYER_CART : [];
+    setWishlist(loadUserStorage<string[]>(`handy-wishlist-${nextId}`, wlFallback));
+    setCart(loadUserStorage<CartItem[]>(`handy-cart-${nextId}`, cartFallback));
+  }, [currentUser?.id]);
+
+  // Persist current user's own cart & wishlist
+  useEffect(() => {
+    if (!currentUser) return;
+    try {
+      localStorage.setItem(`handy-wishlist-${currentUser.id}`, JSON.stringify(wishlist));
+    } catch {
+      // ignore storage errors
+    }
+  }, [wishlist, currentUser?.id]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    try {
+      localStorage.setItem(`handy-cart-${currentUser.id}`, JSON.stringify(cart));
+    } catch {
+      // ignore storage errors
+    }
+  }, [cart, currentUser?.id]);
 
   const [authModalMode, setAuthModalMode] = useState<'login' | 'kyc' | null>(null);
   const [toast, setToast] = useState<string | null>(null);
