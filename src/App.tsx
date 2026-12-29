@@ -600,9 +600,7 @@ export function App() {
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         cartCount={cartCount}
-        unreadNotifications={
-          currentUser ? orders.filter((o) => o.status === 'inspecting_48h').length : 0
-        }
+        orders={orders}
         onOpenAuth={(m) => setAuthModalMode(m)}
         onLogout={() => {
           setCurrentUser(null);
