@@ -771,7 +771,7 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
                       </>
                     ) : (
                       <span className="rounded-full bg-[#D6EAD4] px-3 py-1 text-xs font-bold text-[#132A2E]">
-                        Đã phán quyết trọng tài Escrow
+                        Đã xử lý giải quyết Escrow
                       </span>
                     )}
                   </div>
