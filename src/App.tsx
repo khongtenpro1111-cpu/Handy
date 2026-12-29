@@ -49,9 +49,86 @@ import { BuyerAccountPage } from './pages/BuyerAccountPage';
 import { SellerCenterPage } from './pages/SellerCenterPage';
 import { AdminPortalPage } from './pages/AdminPortalPage';
 
+function loadSavedProfile(user: AuthUser): AuthUser {
+  try {
+    const raw = localStorage.getItem(`handy-profile-${user.id}`);
+    if (!raw) return user;
+    const saved = JSON.parse(raw) as Partial<AuthUser>;
+    return { ...user, ...saved };
+  } catch {
+    return user;
+  }
+}
+
 export function App() {
-  const [role, setRole] = useState<UserRole>('buyer');
-  const [buyerPage, setBuyerPage] = useState<BuyerPage>('home');
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
+    try {
+      const savedId = localStorage.getItem('handy-active-user-id');
+      if (savedId === '__logged_out__') return null;
+      const allAccounts = [...HANDY_ACCOUNTS, ...getRegisteredAccounts()];
+      const found = allAccounts.find((a) => a.id === savedId) ?? HANDY_ACCOUNTS[0];
+      return loadSavedProfile(found);
+    } catch {
+      return HANDY_ACCOUNTS[0];
+    }
+  });
+
+  const parseHashRoute = (user: AuthUser | null) => {
+    const raw = (typeof window !== 'undefined' ? window.location.hash : '#home').replace(/^#/, '');
+    if (raw === 'seller') {
+      return {
+        role: (user?.allowedPortals.includes('seller') ? 'seller' : 'buyer') as UserRole,
+        buyerPage: 'home' as BuyerPage,
+        activeProductId: INITIAL_PRODUCTS[0].id,
+        activeArtisanId: ARTISANS[0].id,
+      };
+    }
+    if (raw === 'admin') {
+      return {
+        role: (user?.allowedPortals.includes('admin') ? 'admin' : 'buyer') as UserRole,
+        buyerPage: 'home' as BuyerPage,
+        activeProductId: INITIAL_PRODUCTS[0].id,
+        activeArtisanId: ARTISANS[0].id,
+      };
+    }
+    if (raw.startsWith('product/')) {
+      return {
+        role: 'buyer' as UserRole,
+        buyerPage: 'product' as BuyerPage,
+        activeProductId: raw.slice('product/'.length) || INITIAL_PRODUCTS[0].id,
+        activeArtisanId: ARTISANS[0].id,
+      };
+    }
+    if (raw.startsWith('artisan/')) {
+      return {
+        role: 'buyer' as UserRole,
+        buyerPage: 'artisan' as BuyerPage,
+        activeProductId: INITIAL_PRODUCTS[0].id,
+        activeArtisanId: raw.slice('artisan/'.length) || ARTISANS[0].id,
+      };
+    }
+    const validPages: BuyerPage[] = [
+      'home',
+      'explore',
+      'product',
+      'custom-studio',
+      'artisan',
+      'cart',
+      'policies',
+      'account',
+    ];
+    const page = validPages.includes(raw as BuyerPage) ? (raw as BuyerPage) : 'home';
+    return {
+      role: 'buyer' as UserRole,
+      buyerPage: page,
+      activeProductId: INITIAL_PRODUCTS[0].id,
+      activeArtisanId: ARTISANS[0].id,
+    };
+  };
+
+  const initialRoute = useMemo(() => parseHashRoute(currentUser), []);
+  const [role, setRole] = useState<UserRole>(initialRoute.role);
+  const [buyerPage, setBuyerPage] = useState<BuyerPage>(initialRoute.buyerPage);
   const [theme, setTheme] = useState<ThemePreference>(() => {
     try {
       const saved = localStorage.getItem('handy-theme');
@@ -105,8 +182,8 @@ export function App() {
   // Buyer UI state
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<CraftCategoryId[]>([]);
-  const [activeProductId, setActiveProductId] = useState<string>(INITIAL_PRODUCTS[0].id);
-  const [activeArtisanId, setActiveArtisanId] = useState<string>(ARTISANS[0].id);
+  const [activeProductId, setActiveProductId] = useState<string>(initialRoute.activeProductId);
+  const [activeArtisanId, setActiveArtisanId] = useState<string>(initialRoute.activeArtisanId);
   const [wishlist, setWishlist] = useState<string[]>(['prd-01', 'prd-04']);
   const [cart, setCart] = useState<CartItem[]>([
     {
@@ -125,28 +202,6 @@ export function App() {
     },
   ]);
 
-  const loadSavedProfile = (user: AuthUser): AuthUser => {
-    try {
-      const raw = localStorage.getItem(`handy-profile-${user.id}`);
-      if (!raw) return user;
-      const saved = JSON.parse(raw) as Partial<AuthUser>;
-      return { ...user, ...saved };
-    } catch {
-      return user;
-    }
-  };
-
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
-    try {
-      const savedId = localStorage.getItem('handy-active-user-id');
-      if (savedId === '__logged_out__') return null;
-      const allAccounts = [...HANDY_ACCOUNTS, ...getRegisteredAccounts()];
-      const found = allAccounts.find((a) => a.id === savedId) ?? HANDY_ACCOUNTS[0];
-      return loadSavedProfile(found);
-    } catch {
-      return HANDY_ACCOUNTS[0];
-    }
-  });
   const [authModalMode, setAuthModalMode] = useState<'login' | 'kyc' | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [canGoBack, setCanGoBack] = useState<boolean>(false);
@@ -269,13 +324,19 @@ export function App() {
 
   useEffect(() => {
     const initialState: NavSnapshot = {
-      role: 'buyer',
-      buyerPage: 'home',
-      activeProductId: INITIAL_PRODUCTS[0].id,
-      activeArtisanId: ARTISANS[0].id,
+      role: initialRoute.role,
+      buyerPage: initialRoute.buyerPage,
+      activeProductId: initialRoute.activeProductId,
+      activeArtisanId: initialRoute.activeArtisanId,
       idx: 0,
     };
-    window.history.replaceState(initialState, '', '#home');
+    const initialHash = buildHash(
+      initialRoute.role,
+      initialRoute.buyerPage,
+      initialRoute.activeProductId,
+      initialRoute.activeArtisanId
+    );
+    window.history.replaceState(initialState, '', initialHash);
 
     const handlePopState = (event: PopStateEvent) => {
       const st = event.state as NavSnapshot | null;
