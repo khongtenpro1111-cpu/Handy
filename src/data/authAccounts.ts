@@ -64,7 +64,7 @@ export const HANDY_ACCOUNTS: AuthUser[] = [
     email: 'cskh@handy.vn',
     password: 'cskh123',
     role: 'cskh_arbitrator',
-    roleLabel: 'CSKH & Trọng tài 24/7',
+    roleLabel: 'CSKH & Hỗ trợ 24/7',
     description: 'Giám định hồ sơ bảo hiểm vỡ hỏng 100% và phân xử tranh chấp Escrow.',
     allowedPortals: ['buyer', 'admin'],
     allowedAdminSections: ['dashboard', 'claims', 'disputes'],
