@@ -743,6 +743,14 @@ export function App() {
                   const updated: Order = {
                     ...o,
                     status,
+                    packagingVerified:
+                      status === 'shipping' || status === 'inspecting_48h'
+                        ? true
+                        : o.packagingVerified,
+                    trackingCode:
+                      status === 'shipping' && !o.trackingCode
+                        ? `${o.carrier.replace(/\s+/g, '')}-${o.id.slice(-4)}-VN`
+                        : o.trackingCode,
                     escrowCountdownHours:
                       status === 'inspecting_48h' ? 48 : o.escrowCountdownHours,
                   };
