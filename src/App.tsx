@@ -906,6 +906,17 @@ export function App() {
               );
               notify(`Đã cập nhật trạng thái đơn ${orderId}`);
             }}
+            onUpdateOrderDeadline={(orderId, deadlineDate) => {
+              setOrders((prev) =>
+                prev.map((o) => {
+                  if (o.id !== orderId) return o;
+                  const updated: Order = { ...o, deadlineDate };
+                  void upsertDocument('orders', updated);
+                  return updated;
+                })
+              );
+              notify(`Đã cập nhật hạn giao đơn ${orderId} thành ${deadlineDate}`);
+            }}
             onUpdateArtisan={handleUpdateArtisan}
             onViewPublicStore={() => handleSelectArtisan(sellerOwnArtisan.id)}
           />
