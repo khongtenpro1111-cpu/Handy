@@ -31,6 +31,7 @@ interface SellerCenterPageProps {
   onUpdateProduct: (product: Product) => void;
   onDeleteProduct: (productId: string) => void;
   onUpdateOrderStatus: (orderId: string, status: Order['status']) => void;
+  onUpdateOrderDeadline: (orderId: string, deadlineDate: string) => void;
   onUpdateArtisan: (updated: Artisan) => void;
   onViewPublicStore: () => void;
 }
@@ -45,11 +46,26 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
   onUpdateProduct,
   onDeleteProduct,
   onUpdateOrderStatus,
+  onUpdateOrderDeadline,
   onUpdateArtisan,
   onViewPublicStore,
 }) => {
   const [tab, setTab] = useState<SellerTab>('products');
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | Order['status']>('all');
+  const [editingDeadlineId, setEditingDeadlineId] = useState<string | null>(null);
+  const [editingDeadlineVal, setEditingDeadlineVal] = useState('');
+
+  const toInputDate = (ddmmyyyy: string): string => {
+    const match = ddmmyyyy.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!match) return '';
+    return `${match[3]}-${match[2]}-${match[1]}`;
+  };
+
+  const fromInputDate = (yyyymmdd: string): string => {
+    const match = yyyymmdd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return yyyymmdd;
+    return `${match[3]}/${match[2]}/${match[1]}`;
+  };
   const [customPaused, setCustomPaused] = useState(false);
   const [showNewModal, setShowNewModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -542,7 +558,54 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
                             </p>
                           </td>
                           <td className="px-4 py-3.5 font-semibold text-[#132A2E]">
-                            {o.deadlineDate}
+                            {editingDeadlineId === o.id ? (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <input
+                                  type="date"
+                                  value={editingDeadlineVal}
+                                  onChange={(e) => setEditingDeadlineVal(e.target.value)}
+                                  className="rounded-lg border border-[#00738C] bg-white px-2 py-1 text-[11px] font-semibold text-[#132A2E] outline-none"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (editingDeadlineVal) {
+                                      onUpdateOrderDeadline(o.id, fromInputDate(editingDeadlineVal));
+                                    }
+                                    setEditingDeadlineId(null);
+                                  }}
+                                  className="rounded-lg bg-[#00738C] px-2 py-1 text-[10px] font-bold text-white hover:bg-[#005A6E]"
+                                >
+                                  Lưu
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingDeadlineId(null)}
+                                  className="rounded-lg border border-[#81B0B2]/50 px-1.5 py-1 text-[10px] font-semibold text-[#496267] hover:bg-[#EFF2D8]"
+                                  title="Hủy"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1.5">
+                                <span>{o.deadlineDate}</span>
+                                {o.status !== 'completed' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingDeadlineId(o.id);
+                                      setEditingDeadlineVal(toInputDate(o.deadlineDate));
+                                    }}
+                                    title="Tùy chỉnh hạn giao"
+                                    className="inline-flex items-center gap-1 rounded-full border border-[#81B0B2]/50 bg-[#FAFAF7] px-2 py-0.5 text-[10px] font-semibold text-[#00738C] hover:bg-[#EFF2D8]"
+                                  >
+                                    <Pencil className="h-2.5 w-2.5" />
+                                    Sửa
+                                  </button>
+                                )}
+                              </div>
+                            )}
                             {o.trackingCode && (
                               <p className="mt-0.5 font-mono text-[10px] text-[#00738C]">
                                 {o.trackingCode}
