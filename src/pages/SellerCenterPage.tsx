@@ -27,6 +27,7 @@ interface SellerCenterPageProps {
   artisan: Artisan;
   products: Product[];
   orders: Order[];
+  platformFeePercent?: number;
   onAddProduct: (product: Product) => void;
   onUpdateProduct: (product: Product) => void;
   onDeleteProduct: (productId: string) => void;
@@ -42,6 +43,7 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
   artisan,
   products,
   orders,
+  platformFeePercent = 4,
   onAddProduct,
   onUpdateProduct,
   onDeleteProduct,
@@ -172,7 +174,8 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
   const completedRevenue = sellerOrders
     .filter((o) => o.status === 'completed')
     .reduce((s, o) => s + o.totalAmount, 0);
-  const availableBalance = Math.round(completedRevenue * 0.96) + 14850000;
+  const availableBalance =
+    Math.round(completedRevenue * (1 - platformFeePercent / 100)) + 14850000;
 
   const generateCraftStoryDraft = () => {
     const title = pName.trim() || 'Tác phẩm thủ công độc bản';
@@ -296,7 +299,7 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
             <div className="hidden sm:block">
               <p className="text-sm font-bold text-[#132A2E]">{artisan.studioName}</p>
               <p className="text-xs text-[#496267]">
-                {artisan.name} • Xác thực KYC • Phí sàn ưu đãi 4%
+                {artisan.name} • Xác thực KYC • Phí sàn ưu đãi {platformFeePercent}%
               </p>
             </div>
           </div>
@@ -692,45 +695,58 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                { day: 'Thứ 2 • 28/12', items: ['HDY-2612-8841 — Đồng kiểm 48h'], load: 'Ổn định' },
-                {
-                  day: 'Thứ 3 • 29/12',
-                  items: ['HDY-2612-8835 — Ra lò & gửi ảnh duyệt Ấm trà'],
-                  load: 'Sắp đến hạn',
-                },
-                { day: 'Thứ 4 • 30/12', items: ['Phơi đất & tráng men mẻ mới (4 tác phẩm)'], load: 'Ổn định' },
-                {
-                  day: 'Thứ 5 • 31/12',
-                  items: ['HDY-2612-8849 — Khắc tên 2 Cốc gốm men kem'],
-                  load: 'Sắp đến hạn',
-                },
-              ].map((slot) => (
-                <div
-                  key={slot.day}
-                  className="rounded-2xl border border-[#81B0B2]/35 bg-white p-4"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-[#00738C]">{slot.day}</span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        slot.load === 'Sắp đến hạn'
-                          ? 'bg-[#EFF2D8] text-[#9A3412]'
-                          : 'bg-[#D6EAD4] text-[#132A2E]'
-                      }`}
+              {(() => {
+                const grouped = new Map<string, Order[]>();
+                studioOrders.forEach((o) => {
+                  const key = o.deadlineDate || 'Chưa hẹn ngày';
+                  grouped.set(key, [...(grouped.get(key) ?? []), o]);
+                });
+                const entries = Array.from(grouped.entries());
+                if (entries.length === 0) {
+                  return (
+                    <div className="col-span-full rounded-2xl border border-[#81B0B2]/35 bg-white p-6 text-center text-xs text-[#496267]">
+                      Chưa có đơn hàng nào trong lịch chế tác.
+                    </div>
+                  );
+                }
+                return entries.map(([dateLabel, dayOrders]) => {
+                  const hasPending = dayOrders.some(
+                    (o) => o.status === 'pending' || o.status === 'crafting'
+                  );
+                  return (
+                    <div
+                      key={dateLabel}
+                      className="rounded-2xl border border-[#81B0B2]/35 bg-white p-4"
                     >
-                      {slot.load}
-                    </span>
-                  </div>
-                  <ul className="mt-3 space-y-2 text-xs text-[#132A2E]">
-                    {slot.items.map((it) => (
-                      <li key={it} className="rounded-xl bg-[#FAFAF7] p-2.5 font-medium">
-                        {it}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-[#00738C]">
+                          Hạn giao • {dateLabel}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            hasPending
+                              ? 'bg-[#EFF2D8] text-[#9A3412]'
+                              : 'bg-[#D6EAD4] text-[#132A2E]'
+                          }`}
+                        >
+                          {dayOrders.length} đơn
+                        </span>
+                      </div>
+                      <ul className="mt-3 space-y-2 text-xs text-[#132A2E]">
+                        {dayOrders.map((o) => (
+                          <li key={o.id} className="rounded-xl bg-[#FAFAF7] p-2.5 font-medium">
+                            <p className="font-bold text-[#00738C]">{o.id}</p>
+                            <p className="mt-0.5 text-[#132A2E]">{o.productName}</p>
+                            {o.customNote && (
+                              <p className="mt-0.5 text-[11px] text-[#496267]">{o.customNote}</p>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           </div>
         )}
@@ -764,7 +780,7 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
                 ))}
               </div>
               <p className="mt-4 text-xs text-[#496267]">
-                Phí sàn Handy minh bạch chỉ <strong>4%</strong> trên đơn hàng hoàn tất đồng kiểm
+                Phí sàn Handy minh bạch chỉ <strong>{platformFeePercent}%</strong> trên đơn hàng hoàn tất đồng kiểm
                 (không phí ẩn, không phí duy trì gian hàng).
               </p>
             </div>
@@ -787,14 +803,17 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
               </div>
               <button
                 type="button"
+                disabled={availableBalance <= 0}
                 onClick={() =>
                   setWithdrawnMsg(
                     `Đã gửi lệnh rút ${formatVND(availableBalance)} về tài khoản Vietcombank / MoMo. Tiền về trong 15 phút.`
                   )
                 }
-                className="w-full rounded-full bg-[#00738C] py-3 text-xs font-bold text-white hover:bg-[#005A6E]"
+                className="w-full rounded-full bg-[#00738C] py-3 text-xs font-bold text-white hover:bg-[#005A6E] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Rút tiền nhanh về Ngân hàng / MoMo
+                {availableBalance > 0
+                  ? 'Rút tiền nhanh về Ngân hàng / MoMo'
+                  : 'Chưa có số dư khả dụng để rút'}
               </button>
               {withdrawnMsg && (
                 <p className="rounded-xl bg-[#D6EAD4] p-3 text-xs font-semibold text-[#132A2E]">
