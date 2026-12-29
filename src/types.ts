@@ -160,6 +160,7 @@ export type OrderStatus =
 export interface Order {
   id: string;
   createdAt: string;
+  buyerId?: string;
   buyerName: string;
   artisanId: string;
   artisanName: string;
