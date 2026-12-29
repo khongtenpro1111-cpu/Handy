@@ -43,6 +43,9 @@ interface AdminPortalPageProps {
   esgAudits: EsgAuditItem[];
   disputes: DisputeTicket[];
   auditLogs: AuditLogEntry[];
+  platformFeePercent: number;
+  fragileInsuranceFee: number;
+  onSavePlatformConfig: (config: { platformFeePercent: number; fragileInsuranceFee: number }) => void;
   onUpdateKyc: (id: string, status: KycApplication['status']) => void;
   onUpdateClaim: (id: string, status: FragileClaim['status']) => void;
   onUpdateEsg: (id: string, status: EsgAuditItem['status']) => void;
@@ -60,6 +63,9 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
   esgAudits,
   disputes,
   auditLogs,
+  platformFeePercent,
+  fragileInsuranceFee,
+  onSavePlatformConfig,
   onUpdateKyc,
   onUpdateClaim,
   onUpdateEsg,
@@ -69,10 +75,16 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
 }) => {
   const [section, setSection] = useState<AdminSectionId>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [platformFee, setPlatformFee] = useState(4);
-  const [insuranceFee, setInsuranceFee] = useState(35000);
+  const [platformFee, setPlatformFee] = useState(platformFeePercent);
+  const [insuranceFee, setInsuranceFee] = useState(fragileInsuranceFee);
+  const [configSavedMsg, setConfigSavedMsg] = useState('');
   const [exportMsg, setExportMsg] = useState('');
   const [deniedMsg, setDeniedMsg] = useState('');
+
+  useEffect(() => {
+    setPlatformFee(platformFeePercent);
+    setInsuranceFee(fragileInsuranceFee);
+  }, [platformFeePercent, fragileInsuranceFee]);
 
   // Admin personal profile editor modal
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -277,7 +289,7 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
     <div className="flex min-h-screen bg-[#FAFAF7]">
       {/* Desktop Fixed Sidebar 250px (#1E293B per PDF page 6) */}
       <aside className="hidden w-[250px] shrink-0 lg:block">
-        <div className="sticky top-0 h-screen">
+        <div className="sticky top-[45px] h-[calc(100vh-45px)]">
           <SidebarContent />
         </div>
       </aside>
@@ -296,7 +308,7 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
 
       {/* Main Right Workspace */}
       <div className="min-w-0 flex-1 overflow-x-clip">
-        <header className="flex items-center justify-between gap-2 border-b border-[#81B0B2]/35 bg-white px-3 py-3 sm:px-4 lg:sticky lg:top-0 lg:z-30 lg:px-6">
+        <header className="flex items-center justify-between gap-2 border-b border-[#81B0B2]/35 bg-white px-3 py-3 sm:px-4 lg:sticky lg:top-[45px] lg:z-30 lg:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <button
               type="button"
@@ -724,8 +736,14 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
                       </button>
                     </div>
                   ) : (
-                    <span className="rounded-full bg-[#D6EAD4] px-3 py-1 text-xs font-bold text-[#00738C]">
-                      Đã cấp Nhãn Xanh
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-bold ${
+                        e.status === 'rejected'
+                          ? 'bg-[#FEE2E2] text-[#991B1B]'
+                          : 'bg-[#D6EAD4] text-[#00738C]'
+                      }`}
+                    >
+                      {e.status === 'rejected' ? 'Đã yêu cầu bổ sung' : 'Đã cấp Nhãn Xanh'}
                     </span>
                   )}
                 </div>
@@ -784,9 +802,11 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
           {section === 'reports' && (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
               <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5">
-                <p className="text-xs text-[#496267]">Doanh thu hoa hồng sàn (4%)</p>
+                <p className="text-xs text-[#496267]">
+                  Doanh thu hoa hồng sàn ({platformFeePercent}%)
+                </p>
                 <p className="tabular-nums mt-1 font-display text-2xl font-extrabold text-[#00738C]">
-                  {formatVND(Math.round(totalGmv * 0.04))}
+                  {formatVND(Math.round(totalGmv * (platformFeePercent / 100)))}
                 </p>
               </div>
               <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5">
@@ -807,7 +827,22 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
           {/* 9. SETTINGS & RBAC */}
           {section === 'settings' && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="space-y-4 rounded-2xl border border-[#81B0B2]/35 bg-white p-5">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const clampedFee = Math.min(10, Math.max(1, Number(platformFee) || 4));
+                  const clampedIns = Math.max(0, Number(insuranceFee) || 0);
+                  onSavePlatformConfig({
+                    platformFeePercent: clampedFee,
+                    fragileInsuranceFee: clampedIns,
+                  });
+                  setConfigSavedMsg(
+                    `Đã lưu cấu hình: Phí sàn ${clampedFee}% • Bảo hiểm 3 lớp ${formatVND(clampedIns)}`
+                  );
+                  window.setTimeout(() => setConfigSavedMsg(''), 3500);
+                }}
+                className="space-y-4 rounded-2xl border border-[#81B0B2]/35 bg-white p-5"
+              >
                 <h2 className="font-display text-base font-extrabold text-[#132A2E]">
                   Cấu hình phí sàn &amp; Bảo hiểm dễ vỡ
                 </h2>
@@ -817,8 +852,8 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
                   </label>
                   <input
                     type="number"
-                    min={3}
-                    max={5}
+                    min={1}
+                    max={10}
                     step={0.5}
                     value={platformFee}
                     onChange={(e) => setPlatformFee(Number(e.target.value))}
@@ -831,13 +866,26 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
                   </label>
                   <input
                     type="number"
+                    min={0}
                     step={5000}
                     value={insuranceFee}
                     onChange={(e) => setInsuranceFee(Number(e.target.value))}
                     className="tabular-nums w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-2 text-sm"
                   />
                 </div>
-              </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#00738C] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#005A6E]"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    Lưu cấu hình hệ thống
+                  </button>
+                  {configSavedMsg && (
+                    <span className="text-xs font-semibold text-[#00738C]">{configSavedMsg}</span>
+                  )}
+                </div>
+              </form>
 
               <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5">
                 <h2 className="font-display text-base font-extrabold text-[#132A2E]">
