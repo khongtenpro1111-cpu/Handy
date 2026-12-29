@@ -49,7 +49,6 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
   onViewPublicStore,
 }) => {
   const [tab, setTab] = useState<SellerTab>('products');
-  const [orderScope, setOrderScope] = useState<'studio' | 'all'>('all');
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | Order['status']>('all');
   const [customPaused, setCustomPaused] = useState(false);
   const [showNewModal, setShowNewModal] = useState(false);
@@ -147,11 +146,11 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
     disputed: 4,
     completed: 5,
   };
-  const scopedOrders = (orderScope === 'studio' ? studioOrders : orders)
+  const scopedOrders = studioOrders
     .filter((o) => orderStatusFilter === 'all' || o.status === orderStatusFilter)
     .sort((a, b) => statusWeight[a.status] - statusWeight[b.status] || b.id.localeCompare(a.id));
   const sellerOrders = studioOrders;
-  const pendingCount = orders.filter((o) => o.status === 'pending').length;
+  const pendingCount = studioOrders.filter((o) => o.status === 'pending').length;
   const customOrders = sellerOrders.filter((o) => o.orderType === 'custom');
   const escrowTotal = sellerOrders.reduce((s, o) => s + o.escrowHeldAmount, 0);
   const completedRevenue = sellerOrders
@@ -457,32 +456,15 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
         {/* TAB 2: Orders & Custom */}
         {tab === 'orders' && (
           <div className="mt-6 space-y-4">
-            {/* Scope & Status Filters */}
+            {/* Studio Orders Header & Status Filters (strictly isolated to own studio) */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#81B0B2]/35 bg-white p-3.5">
-              <div className="inline-flex rounded-full border border-[#81B0B2]/45 bg-[#FAFAF7] p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setOrderScope('all')}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                    orderScope === 'all' ? 'bg-[#00738C] text-white' : 'text-[#496267]'
-                  }`}
-                >
-                  Tất cả đơn trên sàn ({orders.length})
-                  {pendingCount > 0 && (
-                    <span className="ml-1.5 rounded-full bg-[#D6EAD4] px-1.5 py-0.5 text-[10px] font-extrabold text-[#132A2E]">
-                      {pendingCount} mới
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOrderScope('studio')}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                    orderScope === 'studio' ? 'bg-[#00738C] text-white' : 'text-[#496267]'
-                  }`}
-                >
-                  Riêng {artisan.studioName} ({studioOrders.length})
-                </button>
+              <div className="flex items-center gap-2 text-xs font-bold text-[#132A2E]">
+                <span>Đơn hàng của {artisan.studioName} ({studioOrders.length})</span>
+                {pendingCount > 0 && (
+                  <span className="rounded-full bg-[#D6EAD4] px-2 py-0.5 text-[10px] font-extrabold text-[#00738C]">
+                    {pendingCount} đơn mới chờ duyệt
+                  </span>
+                )}
               </div>
 
               <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
