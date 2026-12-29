@@ -3,16 +3,19 @@ import {
   AlertTriangle,
   Camera,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Heart,
   LogIn,
   MapPin,
   Package,
+  PackageCheck,
   Pencil,
   Phone,
   ShieldCheck,
   Store,
   Trash2,
+  Truck,
   Upload,
   User,
 } from 'lucide-react';
@@ -58,6 +61,22 @@ const STATUS_LABEL: Record<Order['status'], { text: string; tone: string }> = {
   disputed: { text: 'Đang giám định bảo hiểm', tone: 'bg-[#FEE2E2] text-[#991B1B]' },
 };
 
+const ORDER_TIMELINE_STEPS: { id: Order['status']; label: string }[] = [
+  { id: 'pending', label: 'Đặt đơn' },
+  { id: 'crafting', label: 'Đang chế tác' },
+  { id: 'shipping', label: 'Đang giao' },
+  { id: 'inspecting_48h', label: 'Đồng kiểm 48h' },
+  { id: 'completed', label: 'Hoàn thành' },
+];
+
+const getStepIndex = (status: Order['status']) => {
+  if (status === 'pending') return 0;
+  if (status === 'crafting') return 1;
+  if (status === 'shipping') return 2;
+  if (status === 'inspecting_48h' || status === 'disputed') return 3;
+  return 4;
+};
+
 export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
   isLoggedIn,
   userName,
@@ -78,6 +97,8 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
   onUpdateProfile,
 }) => {
   const [tab, setTab] = useState<'orders' | 'wishlist' | 'profile'>('orders');
+  const [orderFilter, setOrderFilter] = useState<'all' | Order['status']>('all');
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [claimOrder, setClaimOrder] = useState<Order | null>(null);
   const [claimReason, setClaimReason] = useState('');
 
@@ -292,87 +313,227 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
         <div className="lg:col-span-9">
           {tab === 'orders' && (
             <div className="space-y-4">
-              <h2 className="font-display text-xl font-extrabold text-[#132A2E]">
-                Quản lý đơn hàng &amp; Đồng kiểm 48h
-              </h2>
-              {orders.map((order) => {
-                const badge = STATUS_LABEL[order.status];
-                return (
-                  <div
-                    key={order.id}
-                    className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFF2D8] pb-3">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="font-extrabold text-[#00738C]">{order.id}</span>
-                        <span className="text-[#81B0B2]">•</span>
-                        <span className="font-semibold text-[#132A2E]">{order.artisanName}</span>
-                        <span className="text-[#496267]">({order.createdAt})</span>
-                      </div>
-                      <span
-                        className={`rounded-full px-3 py-1 text-[11px] font-bold ${badge.tone}`}
-                      >
-                        {badge.text}
-                      </span>
-                    </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-xl font-extrabold text-[#132A2E]">
+                  Quản lý đơn hàng &amp; Đồng kiểm 48h
+                </h2>
+                <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+                  {(
+                    [
+                      { id: 'all', label: `Tất cả (${orders.length})` },
+                      { id: 'pending', label: 'Chờ xác nhận' },
+                      { id: 'crafting', label: 'Đang chế tác' },
+                      { id: 'shipping', label: 'Đang giao' },
+                      { id: 'inspecting_48h', label: 'Đồng kiểm 48h' },
+                      { id: 'completed', label: 'Hoàn thành' },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setOrderFilter(f.id)}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        orderFilter === f.id
+                          ? 'bg-[#00738C] text-white'
+                          : 'border border-[#81B0B2]/45 bg-white text-[#496267] hover:bg-[#EFF2D8]'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-                    <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
-                      <img
-                        src={order.productImage}
-                        alt={order.productName}
-                        className="h-20 w-20 rounded-xl object-cover"
-                      />
-                      <div className="flex-1">
-                        <h3 className="text-sm font-bold text-[#132A2E]">{order.productName}</h3>
-                        {order.customNote && (
-                          <p className="mt-1 text-xs text-[#496267]">
-                            Ghi chú Custom: <strong className="text-[#132A2E]">{order.customNote}</strong>
-                          </p>
-                        )}
-                        <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#496267]">
-                          <span className="tabular-nums font-bold text-[#00738C]">
-                            Tổng: {formatVND(order.totalAmount)}
-                          </span>
-                          {order.escrowHeldAmount > 0 && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF2D8] px-2.5 py-0.5 font-semibold text-[#132A2E]">
-                              <ShieldCheck className="h-3.5 w-3.5 text-[#00738C]" />
-                              Escrow đang giữ: {formatVND(order.escrowHeldAmount)}
-                            </span>
-                          )}
-                          {order.escrowCountdownHours && order.status === 'inspecting_48h' && (
-                            <span className="inline-flex items-center gap-1 font-semibold text-[#00738C]">
-                              <Clock className="h-3.5 w-3.5" />
-                              Còn {order.escrowCountdownHours}h đồng kiểm
-                            </span>
-                          )}
+              {[...orders]
+                .filter((o) => orderFilter === 'all' || o.status === orderFilter)
+                .sort((a, b) => b.id.localeCompare(a.id))
+                .map((order) => {
+                  const badge = STATUS_LABEL[order.status];
+                  const activeStep = getStepIndex(order.status);
+                  const isExpanded = expandedOrderId === order.id;
+
+                  return (
+                    <div
+                      key={order.id}
+                      className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFF2D8] pb-3">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="font-extrabold text-[#00738C]">{order.id}</span>
+                          <span className="text-[#81B0B2]">•</span>
+                          <span className="font-semibold text-[#132A2E]">{order.artisanName}</span>
+                          <span className="text-[#496267]">({order.createdAt})</span>
+                        </div>
+                        <span
+                          className={`rounded-full px-3 py-1 text-[11px] font-bold ${badge.tone}`}
+                        >
+                          {badge.text}
+                        </span>
+                      </div>
+
+                      {/* 5-Step Live Order Progress Tracker */}
+                      <div className="mt-4 rounded-xl bg-[#FAFAF7] px-3 py-3">
+                        <div className="grid grid-cols-5 gap-1">
+                          {ORDER_TIMELINE_STEPS.map((step, idx) => {
+                            const reached = idx <= activeStep;
+                            const current = idx === activeStep;
+                            return (
+                              <div key={step.id} className="flex flex-col items-center text-center">
+                                <div className="flex w-full items-center">
+                                  <span
+                                    className={`h-0.5 flex-1 ${
+                                      idx === 0
+                                        ? 'bg-transparent'
+                                        : idx <= activeStep
+                                          ? 'bg-[#00738C]'
+                                          : 'bg-[#81B0B2]/30'
+                                    }`}
+                                  />
+                                  <span
+                                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                                      current
+                                        ? 'bg-[#00738C] text-white ring-4 ring-[#D6EAD4]'
+                                        : reached
+                                          ? 'bg-[#00738C] text-white'
+                                          : 'border border-[#81B0B2]/50 bg-white text-[#81B0B2]'
+                                    }`}
+                                  >
+                                    {idx + 1}
+                                  </span>
+                                  <span
+                                    className={`h-0.5 flex-1 ${
+                                      idx === ORDER_TIMELINE_STEPS.length - 1
+                                        ? 'bg-transparent'
+                                        : idx < activeStep
+                                          ? 'bg-[#00738C]'
+                                          : 'bg-[#81B0B2]/30'
+                                    }`}
+                                  />
+                                </div>
+                                <span
+                                  className={`mt-1.5 text-[10px] leading-tight sm:text-[11px] ${
+                                    reached ? 'font-bold text-[#00738C]' : 'text-[#496267]'
+                                  }`}
+                                >
+                                  {step.label}
+                                </span>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
-                    </div>
 
-                    {/* Escrow Release / Fragile Claim Actions */}
-                    {order.status === 'inspecting_48h' && (
-                      <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5 border-t border-[#EFF2D8] pt-3.5">
+                      <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
+                        <img
+                          src={order.productImage}
+                          alt={order.productName}
+                          className="h-20 w-20 rounded-xl object-cover"
+                        />
+                        <div className="flex-1">
+                          <h3 className="text-sm font-bold text-[#132A2E]">{order.productName}</h3>
+                          {order.customNote && (
+                            <p className="mt-1 text-xs text-[#496267]">
+                              Ghi chú tùy chỉnh:{' '}
+                              <strong className="text-[#132A2E]">{order.customNote}</strong>
+                            </p>
+                          )}
+                          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#496267]">
+                            <span className="tabular-nums font-bold text-[#00738C]">
+                              Tổng: {formatVND(order.totalAmount)}
+                            </span>
+                            {order.escrowHeldAmount > 0 ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF2D8] px-2.5 py-0.5 font-semibold text-[#132A2E]">
+                                <ShieldCheck className="h-3.5 w-3.5 text-[#00738C]" />
+                                Escrow đang giữ: {formatVND(order.escrowHeldAmount)}
+                              </span>
+                            ) : (
+                              order.status !== 'completed' && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF2D8] px-2.5 py-0.5 font-semibold text-[#132A2E]">
+                                  Thanh toán khi nhận hàng (COD)
+                                </span>
+                              )
+                            )}
+                            {order.escrowCountdownHours && order.status === 'inspecting_48h' && (
+                              <span className="inline-flex items-center gap-1 font-semibold text-[#00738C]">
+                                <Clock className="h-3.5 w-3.5" />
+                                Còn {order.escrowCountdownHours}h đồng kiểm
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
                         <button
                           type="button"
-                          onClick={() => setClaimOrder(order)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[#81B0B2] px-4 py-2 text-xs font-bold text-[#132A2E] hover:bg-[#EFF2D8]"
+                          onClick={() => setExpandedOrderId(isExpanded ? null : order.id)}
+                          className="inline-flex shrink-0 items-center gap-1 self-start rounded-full border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-1.5 text-xs font-semibold text-[#132A2E] hover:border-[#00738C] hover:text-[#00738C] sm:self-center"
                         >
-                          <AlertTriangle className="h-3.5 w-3.5 text-[#C2410C]" />
-                          Gửi yêu cầu bảo hiểm vỡ hỏng
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onConfirmReceived(order.id)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#00738C] px-5 py-2 text-xs font-bold text-white hover:bg-[#005A6E]"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          Xác nhận đã nhận hàng nguyên vẹn (Giải ngân Escrow)
+                          {isExpanded ? 'Thu gọn' : 'Chi tiết đơn'}
+                          <ChevronDown
+                            className={`h-3.5 w-3.5 transition-transform ${
+                              isExpanded ? 'rotate-180' : ''
+                            }`}
+                          />
                         </button>
                       </div>
-                    )}
-                  </div>
-                );
-              })}
+
+                      {/* Expandable Order Details */}
+                      {isExpanded && (
+                        <div className="mt-4 grid grid-cols-1 gap-3 rounded-2xl border border-[#EFF2D8] bg-[#FAFAF7] p-4 text-xs sm:grid-cols-3">
+                          <div>
+                            <p className="flex items-center gap-1 text-[#496267]">
+                              <Truck className="h-3.5 w-3.5 text-[#00738C]" />
+                              Vận chuyển &amp; Mã vận đơn
+                            </p>
+                            <p className="mt-1 font-bold text-[#132A2E]">
+                              {order.carrier}{' '}
+                              {order.trackingCode ? `• ${order.trackingCode}` : '(Đang chờ tạo mã)'}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="flex items-center gap-1 text-[#496267]">
+                              <PackageCheck className="h-3.5 w-3.5 text-[#00738C]" />
+                              Bảo hiểm &amp; Đóng gói 3 lớp
+                            </p>
+                            <p className="mt-1 font-bold text-[#00738C]">
+                              {order.fragileInsurance
+                                ? 'Đã kích hoạt đền bù vỡ hỏng 100%'
+                                : 'Đóng gói tiêu chuẩn'}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[#496267]">Thanh toán &amp; Dự kiến giao</p>
+                            <p className="tabular-nums mt-1 font-bold text-[#132A2E]">
+                              Đã thanh toán: {formatVND(order.depositPaid)} • Hạn giao:{' '}
+                              {order.deadlineDate}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Escrow Release / Fragile Claim Actions */}
+                      {order.status === 'inspecting_48h' && (
+                        <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5 border-t border-[#EFF2D8] pt-3.5">
+                          <button
+                            type="button"
+                            onClick={() => setClaimOrder(order)}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#81B0B2] px-4 py-2 text-xs font-bold text-[#132A2E] hover:bg-[#EFF2D8]"
+                          >
+                            <AlertTriangle className="h-3.5 w-3.5 text-[#C2410C]" />
+                            Gửi yêu cầu bảo hiểm vỡ hỏng
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onConfirmReceived(order.id)}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#00738C] px-5 py-2 text-xs font-bold text-white hover:bg-[#005A6E]"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Xác nhận đã nhận hàng nguyên vẹn (Giải ngân Escrow)
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
             </div>
           )}
 
