@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
+  CheckCheck,
   Compass,
   Home,
   LogIn,
@@ -17,7 +18,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { AuthUser, BuyerPage, UserRole } from '../types';
+import { AuthUser, BuyerPage, Order, UserRole } from '../types';
 import { BrandLogo } from './BrandLogo';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -32,7 +33,7 @@ interface NavbarProps {
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   cartCount: number;
-  unreadNotifications: number;
+  orders: Order[];
   onOpenAuth: (mode: 'login' | 'kyc') => void;
   onLogout: () => void;
   currentUser: AuthUser | null;
@@ -54,12 +55,14 @@ export const Navbar: React.FC<NavbarProps> = ({
   searchQuery,
   setSearchQuery,
   cartCount,
-  unreadNotifications,
+  orders,
   onOpenAuth,
   onLogout,
   currentUser,
 }) => {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [readNotifIds, setReadNotifIds] = useState<string[]>([]);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -67,10 +70,64 @@ export const Navbar: React.FC<NavbarProps> = ({
   const canSeller = currentUser?.allowedPortals.includes('seller') ?? false;
   const canAdmin = currentUser?.allowedPortals.includes('admin') ?? false;
 
+  const notifications = currentUser
+    ? orders.slice(0, 6).map((o) => {
+        if (o.status === 'pending' && canSeller) {
+          return {
+            id: `${o.id}-${o.status}`,
+            title: `Đơn hàng mới ${o.id} cần duyệt`,
+            body: `${o.buyerName} vừa đặt "${o.productName}" — bấm để nhận đơn tại Kênh Người bán.`,
+            time: o.createdAt,
+            target: 'seller' as const,
+          };
+        }
+        if (o.status === 'inspecting_48h') {
+          return {
+            id: `${o.id}-${o.status}`,
+            title: `Đơn ${o.id} đang chờ đồng kiểm 48h`,
+            body: `Xác nhận nguyên vẹn cho "${o.productName}" trước khi hệ thống giải ngân Escrow.`,
+            time: o.createdAt,
+            target: 'account' as const,
+          };
+        }
+        if (o.status === 'shipping') {
+          return {
+            id: `${o.id}-${o.status}`,
+            title: `Đơn ${o.id} đang vận chuyển (${o.carrier})`,
+            body: `Mã vận đơn: ${o.trackingCode ?? 'Đang cập nhật'} — đóng gói 3 lớp chống vỡ.`,
+            time: o.createdAt,
+            target: 'account' as const,
+          };
+        }
+        if (o.status === 'crafting') {
+          return {
+            id: `${o.id}-${o.status}`,
+            title: `${o.artisanName} đã nhận đơn ${o.id}`,
+            body: `Xưởng đang chế tác "${o.productName}", dự kiến giao ${o.deadlineDate}.`,
+            time: o.createdAt,
+            target: 'account' as const,
+          };
+        }
+        return {
+          id: `${o.id}-${o.status}`,
+          title:
+            o.status === 'completed'
+              ? `Đơn ${o.id} hoàn thành & đã giải ngân`
+              : `Đơn ${o.id} đã được ghi nhận`,
+          body: `${o.productName} • ${o.artisanName}`,
+          time: o.createdAt,
+          target: 'account' as const,
+        };
+      })
+    : [];
+
+  const unreadCount = notifications.filter((n) => !readNotifIds.includes(n.id)).length;
+
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setAccountMenuOpen(false);
+        setNotifOpen(false);
         setMobileNavOpen(false);
         setMobileSearchOpen(false);
       }
@@ -238,18 +295,113 @@ export const Navbar: React.FC<NavbarProps> = ({
                 )}
               </button>
 
-              {/* Notifications Icon */}
-              <button
-                type="button"
-                onClick={() => navigateBuyer('account')}
-                className="relative flex h-8 w-8 items-center justify-center rounded-full text-[#132A2E] transition-colors hover:bg-[#EFF2D8] hover:text-[#00738C] sm:h-9 sm:w-9"
-                aria-label="Thông báo"
-              >
-                <Bell className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
-                {unreadNotifications > 0 && (
-                  <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#00738C] sm:right-1.5 sm:top-1.5" />
+              {/* Notifications Dropdown */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifOpen((v) => !v);
+                    setAccountMenuOpen(false);
+                    setMobileNavOpen(false);
+                    setMobileSearchOpen(false);
+                  }}
+                  className={`relative flex h-8 w-8 items-center justify-center rounded-full transition-colors sm:h-9 sm:w-9 ${
+                    notifOpen
+                      ? 'bg-[#D6EAD4] text-[#00738C]'
+                      : 'text-[#132A2E] hover:bg-[#EFF2D8] hover:text-[#00738C]'
+                  }`}
+                  aria-label="Thông báo"
+                  aria-expanded={notifOpen}
+                >
+                  <Bell className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
+                  {unreadCount > 0 && (
+                    <span className="tabular-nums absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#00738C] px-1 text-[9px] font-bold text-white">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="fixed left-3 right-3 top-16 z-50 overflow-hidden rounded-2xl border border-[#81B0B2]/45 bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80">
+                    <div className="flex items-center justify-between border-b border-[#EFF2D8] px-4 py-3">
+                      <p className="text-xs font-extrabold text-[#132A2E]">
+                        Thông báo ({unreadCount} mới)
+                      </p>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setReadNotifIds(notifications.map((n) => n.id))}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00738C] hover:underline"
+                        >
+                          <CheckCheck className="h-3.5 w-3.5" />
+                          Đã đọc hết
+                        </button>
+                      )}
+                    </div>
+
+                    {!currentUser ? (
+                      <div className="p-5 text-center">
+                        <p className="text-xs text-[#496267]">
+                          Đăng nhập để nhận thông báo đơn hàng và đối soát Escrow thời gian thực.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNotifOpen(false);
+                            onOpenAuth('login');
+                          }}
+                          className="mt-3 rounded-full bg-[#00738C] px-4 py-1.5 text-xs font-bold text-white"
+                        >
+                          Đăng nhập ngay
+                        </button>
+                      </div>
+                    ) : notifications.length === 0 ? (
+                      <p className="p-5 text-center text-xs text-[#496267]">
+                        Chưa có thông báo mới nào.
+                      </p>
+                    ) : (
+                      <div className="max-h-80 divide-y divide-[#EFF2D8] overflow-y-auto">
+                        {notifications.map((item) => {
+                          const isUnread = !readNotifIds.includes(item.id);
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setReadNotifIds((prev) =>
+                                  prev.includes(item.id) ? prev : [...prev, item.id]
+                                );
+                                setNotifOpen(false);
+                                if (item.target === 'seller' && canSeller) {
+                                  setRole('seller');
+                                } else {
+                                  navigateBuyer('account');
+                                }
+                              }}
+                              className={`flex w-full items-start gap-2.5 px-4 py-3 text-left transition-colors hover:bg-[#EFF2D8]/65 ${
+                                isUnread ? 'bg-[#EFF2D8]/35' : 'bg-white'
+                              }`}
+                            >
+                              <span
+                                className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                                  isUnread ? 'bg-[#00738C]' : 'bg-transparent'
+                                }`}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-bold text-[#132A2E]">{item.title}</p>
+                                <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-[#496267]">
+                                  {item.body}
+                                </p>
+                                <p className="mt-1 text-[10px] text-[#81B0B2]">{item.time}</p>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 )}
-              </button>
+              </div>
 
               {/* Single Account / Auth Icon */}
               <div className="relative ml-0.5">
