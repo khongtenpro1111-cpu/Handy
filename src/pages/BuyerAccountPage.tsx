@@ -344,10 +344,20 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
                 </div>
               </div>
 
-              {[...orders]
-                .filter((o) => orderFilter === 'all' || o.status === orderFilter)
-                .sort((a, b) => b.id.localeCompare(a.id))
-                .map((order) => {
+              {orders.filter((o) => orderFilter === 'all' || o.status === orderFilter).length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#81B0B2] bg-[#EFF2D8]/50 p-10 text-center">
+                  <p className="text-sm font-bold text-[#132A2E]">
+                    Bạn chưa có đơn hàng mua sắm nào ở mục này
+                  </p>
+                  <p className="mt-1 text-xs text-[#496267]">
+                    Chỉ các đơn hàng do chính tài khoản của bạn đặt mua mới hiển thị tại đây.
+                  </p>
+                </div>
+              ) : (
+                [...orders]
+                  .filter((o) => orderFilter === 'all' || o.status === orderFilter)
+                  .sort((a, b) => b.id.localeCompare(a.id))
+                  .map((order) => {
                   const badge = STATUS_LABEL[order.status];
                   const activeStep = getStepIndex(order.status);
                   const isExpanded = expandedOrderId === order.id;
@@ -533,7 +543,8 @@ export const BuyerAccountPage: React.FC<BuyerAccountPageProps> = ({
                       )}
                     </div>
                   );
-                })}
+                })
+              )}
             </div>
           )}
 
