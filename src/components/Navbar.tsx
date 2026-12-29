@@ -322,7 +322,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
 
                 {notifOpen && (
-                  <div className="fixed left-3 right-3 top-16 z-50 overflow-hidden rounded-2xl border border-[#81B0B2]/45 bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80">
+                  <div className="absolute -right-10 top-full z-50 mt-2 w-[min(calc(100vw-1.5rem),21rem)] overflow-hidden rounded-2xl border border-[#81B0B2]/45 bg-white shadow-xl sm:right-0 sm:w-80">
                     <div className="flex items-center justify-between border-b border-[#EFF2D8] px-4 py-3">
                       <p className="text-xs font-extrabold text-[#132A2E]">
                         Thông báo ({unreadCount} mới)
