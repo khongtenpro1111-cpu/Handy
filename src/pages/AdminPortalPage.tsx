@@ -54,6 +54,7 @@ interface AdminPortalPageProps {
   onUpdateEsg: (id: string, status: EsgAuditItem['status']) => void;
   onResolveDispute: (id: string, status: DisputeTicket['status']) => void;
   onReleaseEscrow: (orderId: string) => void;
+  onDeleteProduct: (productId: string, productName: string) => void;
   onUpdateAdminProfile: (profile: { name: string; email: string; avatar?: string }) => void;
 }
 
@@ -76,6 +77,7 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
   onUpdateEsg,
   onResolveDispute,
   onReleaseEscrow,
+  onDeleteProduct,
   onUpdateAdminProfile,
 }) => {
   const [section, setSection] = useState<AdminSectionId>('dashboard');
@@ -163,6 +165,8 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
   const pendingKyc = kycList.filter((k) => k.status === 'pending').length;
   const pendingClaims = claims.filter((c) => c.status === 'pending').length;
   const pendingWithdrawals = withdrawals.filter((w) => w.status === 'pending').length;
+  const pendingEsg = esgAudits.filter((e) => e.status === 'pending').length;
+  const openDisputes = disputes.filter((d) => d.status === 'open').length;
   const totalEscrow = orders.reduce((s, o) => s + o.escrowHeldAmount, 0) + 186400000;
   const totalGmv = orders.reduce((s, o) => s + o.totalAmount, 0) + 842500000;
 
@@ -173,8 +177,8 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
       { id: 'products', label: '3. Quản lý Sản phẩm & Custom', icon: Package },
       { id: 'escrow', label: '4. Quản lý Quỹ Escrow', icon: Wallet, badge: pendingWithdrawals },
       { id: 'claims', label: '5. Bảo hiểm Vỡ hỏng', icon: ShieldAlert, badge: pendingClaims },
-      { id: 'esg', label: '6. Kiểm duyệt Nhãn Xanh', icon: Leaf },
-      { id: 'disputes', label: '7. Xử lý Tranh chấp', icon: Scale },
+      { id: 'esg', label: '6. Kiểm duyệt Nhãn Xanh', icon: Leaf, badge: pendingEsg },
+      { id: 'disputes', label: '7. Xử lý Tranh chấp', icon: Scale, badge: openDisputes },
       { id: 'reports', label: '8. Báo cáo & Doanh thu', icon: BarChart3 },
       { id: 'settings', label: '9. Cấu hình & Phân quyền', icon: Settings },
     ];
@@ -582,10 +586,21 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
                           {p.esgLabels.length > 0 ? 'Nhãn Xanh' : 'Tiêu chuẩn'}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#D6EAD4] px-2.5 py-0.5 text-[10px] font-bold text-[#132A2E]">
-                            <CheckCircle2 className="h-3 w-3 text-[#00738C]" />
-                            Đạt chuẩn thủ công
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#D6EAD4] px-2.5 py-0.5 text-[10px] font-bold text-[#132A2E]">
+                              <CheckCircle2 className="h-3 w-3 text-[#00738C]" />
+                              Đạt chuẩn thủ công
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteProduct(p.id, p.name)}
+                              title="Gỡ tác phẩm khỏi sàn"
+                              className="inline-flex items-center gap-1 rounded-full border border-[#FCA5A5] bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#991B1B] hover:bg-[#FEE2E2]"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              Gỡ
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
