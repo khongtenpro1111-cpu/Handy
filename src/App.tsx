@@ -647,6 +647,9 @@ export function App() {
   };
 
   const handleSubmitFragileClaim = (order: Order, reason: string) => {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const submittedAt = `${pad(now.getHours())}:${pad(now.getMinutes())} • ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
     const newClaim: FragileClaim = {
       id: `CLM-${Math.floor(210 + Math.random() * 700)}`,
       orderId: order.id,
@@ -656,12 +659,30 @@ export function App() {
       claimAmount: order.totalAmount,
       reason,
       buyerEvidence: 'Video mở hộp đồng kiểm (đã tải lên hệ thống)',
-      sellerPackingVideo: 'Video đóng gói 3 lớp từ xưởng',
-      submittedAt: '27/12/2026 • Vừa xong',
+      sellerPackingVideo: order.packagingVerified
+        ? 'Video đóng gói 3 lớp đã xác thực từ xưởng'
+        : 'Chưa có video đóng gói 3 lớp từ xưởng',
+      submittedAt,
       status: 'pending',
     };
     setClaims((prev) => [newClaim, ...prev]);
     void upsertDocument('claims', newClaim);
+
+    // Also create a linked Escrow dispute ticket in Admin Section 7 if Escrow is held
+    if (order.escrowHeldAmount > 0) {
+      const newDispute: DisputeTicket = {
+        id: `DSP-${Math.floor(210 + Math.random() * 700)}`,
+        orderId: order.id,
+        parties: `${order.buyerName} ↔ ${order.artisanName}`,
+        issue: `Khiếu nại đồng kiểm 48h (${newClaim.id}): ${reason}`,
+        escrowAmount: order.escrowHeldAmount,
+        lastUpdate: submittedAt,
+        status: 'open',
+      };
+      setDisputes((prev) => [newDispute, ...prev]);
+      void upsertDocument('disputes', newDispute);
+    }
+
     setOrders((prev) =>
       prev.map((o) => {
         if (o.id !== order.id) return o;
@@ -670,7 +691,10 @@ export function App() {
         return updated;
       })
     );
-    notify(`Đã gửi hồ sơ bảo hiểm ${newClaim.id} — Escrow tạm giữ chờ giám định.`);
+    appendAuditLog(
+      `Người mua ${order.buyerName} gửi hồ sơ bảo hiểm/tranh chấp ${newClaim.id} cho đơn ${order.id}`
+    );
+    notify(`Đã gửi hồ sơ bảo hiểm ${newClaim.id} — Escrow tạm giữ chờ Admin giám định.`);
   };
 
   const activeProduct = useMemo(
@@ -954,6 +978,22 @@ export function App() {
             onAddProduct={(newProd) => {
               setProducts((prev) => [newProd, ...prev]);
               void upsertDocument('products', newProd);
+              if (newProd.esgLabels.length > 0) {
+                const newEsg: EsgAuditItem = {
+                  id: `ESG-${Math.floor(310 + Math.random() * 680)}`,
+                  studioName: sellerOwnArtisan.studioName,
+                  productName: newProd.name,
+                  materialProof: newProd.materials,
+                  packagingProof: newProd.packagingNote,
+                  sdgTag: 'SDG 8 & 12',
+                  status: 'pending',
+                };
+                setEsgAudits((prev) => [newEsg, ...prev]);
+                void upsertDocument('esgAudits', newEsg);
+                appendAuditLog(
+                  `${sellerOwnArtisan.studioName} đăng tác phẩm "${newProd.name}" kèm hồ sơ Nhãn Xanh ${newEsg.id}`
+                );
+              }
               notify(`Đã xuất bản tác phẩm "${newProd.name}" lên sàn Handy`);
             }}
             onUpdateProduct={(updatedProd) => {
@@ -1117,14 +1157,31 @@ export function App() {
               notify(`Đã cập nhật hồ sơ KYC ${id}`);
             }}
             onUpdateClaim={(id, status) => {
+              let targetOrderId: string | null = null;
               setClaims((prev) =>
                 prev.map((c) => {
                   if (c.id !== id) return c;
+                  targetOrderId = c.orderId;
                   const updated = { ...c, status };
                   void upsertDocument('claims', updated);
                   return updated;
                 })
               );
+              if (targetOrderId) {
+                setOrders((prev) =>
+                  prev.map((o) => {
+                    if (o.id !== targetOrderId) return o;
+                    const updated: Order = {
+                      ...o,
+                      status: status === 'remake_assigned' ? 'crafting' : 'completed',
+                      escrowHeldAmount: status === 'approved_refund' ? 0 : o.escrowHeldAmount,
+                      escrowCountdownHours: undefined,
+                    };
+                    void upsertDocument('orders', updated);
+                    return updated;
+                  })
+                );
+              }
               appendAuditLog(`Xử lý yêu cầu bảo hiểm vỡ hỏng ${id} → ${status}`);
               notify(`Đã xử lý hồ sơ bảo hiểm ${id}`);
             }}
@@ -1141,16 +1198,39 @@ export function App() {
               notify(`Đã cập nhật kiểm duyệt Nhãn Xanh ${id}`);
             }}
             onResolveDispute={(id, status) => {
+              let targetOrderId: string | null = null;
               setDisputes((prev) =>
                 prev.map((d) => {
                   if (d.id !== id) return d;
+                  targetOrderId = d.orderId;
                   const updated = { ...d, status };
                   void upsertDocument('disputes', updated);
                   return updated;
                 })
               );
-              appendAuditLog(`Phán quyết tranh chấp Escrow ${id} → ${status}`);
-              notify(`Đã phán quyết tranh chấp ${id}`);
+              if (targetOrderId) {
+                setOrders((prev) =>
+                  prev.map((o) => {
+                    if (o.id !== targetOrderId) return o;
+                    const updated: Order = {
+                      ...o,
+                      status: 'completed',
+                      escrowHeldAmount: 0,
+                      escrowCountdownHours: undefined,
+                    };
+                    void upsertDocument('orders', updated);
+                    return updated;
+                  })
+                );
+              }
+              appendAuditLog(`Giải quyết tranh chấp Escrow ${id} → ${status}`);
+              notify(`Đã xử lý tranh chấp ${id} và cập nhật trạng thái đơn hàng`);
+            }}
+            onDeleteProduct={(productId, productName) => {
+              setProducts((prev) => prev.filter((p) => p.id !== productId));
+              void deleteDocument('products', productId);
+              appendAuditLog(`Gỡ tác phẩm "${productName}" (${productId}) khỏi sàn Handy`);
+              notify(`Đã gỡ tác phẩm "${productName}" khỏi sàn`);
             }}
             onReleaseEscrow={(orderId) => {
               handleConfirmReceived(orderId);
