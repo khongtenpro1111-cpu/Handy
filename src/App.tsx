@@ -947,6 +947,19 @@ export function App() {
               );
               notify(`Đã cập nhật hạn giao đơn ${orderId} thành ${deadlineDate}`);
             }}
+            onVerifyOrderPackaging={(orderId, proofName) => {
+              setOrders((prev) =>
+                prev.map((o) => {
+                  if (o.id !== orderId) return o;
+                  const updated: Order = { ...o, packagingVerified: true };
+                  void upsertDocument('orders', updated);
+                  return updated;
+                })
+              );
+              notify(
+                `Đã kích hoạt Tem Bảo Hiểm 100% cho đơn ${orderId} (bằng chứng: ${proofName})`
+              );
+            }}
             onUpdateArtisan={handleUpdateArtisan}
             onViewPublicStore={() => handleSelectArtisan(sellerOwnArtisan.id)}
           />
