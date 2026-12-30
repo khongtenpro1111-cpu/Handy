@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <rect width="40" height="40" rx="12" fill="#00738C" />
+  <rect x="2.5" y="2.5" width="35" height="35" rx="9.5" stroke="#D6EAD4" stroke-opacity="0.32" stroke-width="1.2" />
+  <!-- Left & Right sculpted ceramic pillars forming monogram H -->
+  <path d="M11 10.5C11 9.67 11.67 9 12.5 9H14.5C15.33 9 16 9.67 16 10.5V29.5C16 30.33 15.33 31 14.5 31H12.5C11.67 31 11 30.33 11 29.5V10.5Z" fill="#EFF2D8" />
+  <path d="M24 10.5C24 9.67 24.67 9 25.5 9H27.5C28.33 9 29 9.67 29 10.5V29.5C29 30.33 28.33 31 27.5 31H25.5C24.67 31 24 30.33 24 29.5V10.5Z" fill="#EFF2D8" />
+  <!-- Cupped artisan bridge & ceramic vessel curve -->
+  <path d="M15.5 20.5C17.2 22.8 22.8 22.8 24.5 20.5" stroke="#EFF2D8" stroke-width="3.4" stroke-linecap="round" />
+  <!-- Botanical craft leaf floating above the bridge -->
+  <path d="M20 17.6C17.4 16.5 16.6 13.7 17.4 10.8C20.2 10.9 22.6 12.7 22.6 15.3C22.6 16.4 21.6 17.4 20 17.6Z" fill="#97A675" />
+  <path d="M20 17.6C21.8 16.7 23.1 15 23.2 12.8C21.2 13.3 20.1 15 20 17.6Z" fill="#D6EAD4" />
+</svg>
