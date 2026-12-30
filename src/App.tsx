@@ -9,7 +9,14 @@ import {
   INITIAL_ORDERS,
   INITIAL_PRODUCTS,
 } from './data/mockData';
-import { getRegisteredAccounts, HANDY_ACCOUNTS } from './data/authAccounts';
+import {
+  applyStaffPermissions,
+  EditableStaffRole,
+  getRegisteredAccounts,
+  getStaffPermissions,
+  HANDY_ACCOUNTS,
+  saveStaffPermissions,
+} from './data/authAccounts';
 import {
   deleteDocument,
   isFirebaseConfigured,
@@ -20,6 +27,7 @@ import {
   upsertUserProfile,
 } from './lib/firebase';
 import {
+  AdminSectionId,
   Artisan,
   AuditLogEntry,
   AuthUser,
@@ -95,7 +103,7 @@ export function App() {
       if (savedId === '__logged_out__') return null;
       const allAccounts = [...HANDY_ACCOUNTS, ...getRegisteredAccounts()];
       const found = allAccounts.find((a) => a.id === savedId) ?? HANDY_ACCOUNTS[0];
-      return loadSavedProfile(found);
+      return applyStaffPermissions(loadSavedProfile(found));
     } catch {
       return HANDY_ACCOUNTS[0];
     }
@@ -1132,6 +1140,14 @@ export function App() {
             }}
             platformFeePercent={platformConfig.platformFeePercent}
             fragileInsuranceFee={platformConfig.fragileInsuranceFee}
+            staffPermissions={getStaffPermissions()}
+            onSaveStaffPermissions={(perms: Record<EditableStaffRole, AdminSectionId[]>) => {
+              saveStaffPermissions(perms);
+              appendAuditLog(
+                `Cập nhật phân quyền RBAC: Kiểm duyệt KYC (${perms.kyc_moderator.length}/9 mục), CSKH 24/7 (${perms.cskh_arbitrator.length}/9 mục)`
+              );
+              notify('Đã lưu cấu hình phân quyền RBAC cho đội ngũ quản trị');
+            }}
             onSavePlatformConfig={(cfg) => {
               setPlatformConfig(cfg);
               try {
