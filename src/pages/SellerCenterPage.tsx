@@ -18,7 +18,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { Artisan, CraftCategoryId, Order, Product } from '../types';
+import { Artisan, CraftCategoryId, Order, Product, WithdrawalRequest } from '../types';
 import { CATEGORY_META, formatVND } from '../data/mockData';
 import { BrandLogo } from '../components/BrandLogo';
 import { EditStudioModal } from '../components/EditStudioModal';
@@ -27,7 +27,9 @@ interface SellerCenterPageProps {
   artisan: Artisan;
   products: Product[];
   orders: Order[];
+  withdrawals: WithdrawalRequest[];
   platformFeePercent?: number;
+  onRequestWithdrawal: (payload: { amount: number; channel: string }) => void;
   onAddProduct: (product: Product) => void;
   onUpdateProduct: (product: Product) => void;
   onDeleteProduct: (productId: string) => void;
@@ -44,7 +46,9 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
   artisan,
   products,
   orders,
+  withdrawals,
   platformFeePercent = 4,
+  onRequestWithdrawal,
   onAddProduct,
   onUpdateProduct,
   onDeleteProduct,
@@ -180,6 +184,7 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
 
   // Finance withdraw state
   const [withdrawnMsg, setWithdrawnMsg] = useState('');
+  const [withdrawChannel, setWithdrawChannel] = useState('Vietcombank •••• 8842');
 
   const sellerProducts = products.filter((p) => p.artisanId === artisan.id);
   const studioOrders = orders.filter((o) => o.artisanId === artisan.id);
@@ -201,8 +206,13 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
   const completedRevenue = sellerOrders
     .filter((o) => o.status === 'completed')
     .reduce((s, o) => s + o.totalAmount, 0);
-  const availableBalance =
-    Math.round(completedRevenue * (1 - platformFeePercent / 100)) + 14850000;
+  const withdrawnOrPendingTotal = withdrawals
+    .filter((w) => w.status === 'pending' || w.status === 'approved')
+    .reduce((s, w) => s + w.amount, 0);
+  const availableBalance = Math.max(
+    0,
+    Math.round(completedRevenue * (1 - platformFeePercent / 100)) + 14850000 - withdrawnOrPendingTotal
+  );
 
   const generateCraftStoryDraft = () => {
     const title = pName.trim() || 'Tác phẩm thủ công độc bản';
@@ -850,24 +860,78 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
                   {formatVND(escrowTotal)}
                 </p>
               </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#496267]">
+                  Tài khoản nhận giải ngân
+                </label>
+                <select
+                  value={withdrawChannel}
+                  onChange={(e) => setWithdrawChannel(e.target.value)}
+                  className="w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3 py-2 text-xs font-semibold text-[#132A2E] outline-none focus:border-[#00738C]"
+                >
+                  <option value="Vietcombank •••• 8842">Vietcombank •••• 8842</option>
+                  <option value="Ví MoMo •••• 5678">Ví MoMo •••• 5678</option>
+                  <option value="Techcombank •••• 2901">Techcombank •••• 2901</option>
+                </select>
+              </div>
               <button
                 type="button"
                 disabled={availableBalance <= 0}
-                onClick={() =>
+                onClick={() => {
+                  const amountToWithdraw = availableBalance;
+                  onRequestWithdrawal({ amount: amountToWithdraw, channel: withdrawChannel });
                   setWithdrawnMsg(
-                    `Đã gửi lệnh rút ${formatVND(availableBalance)} về tài khoản Vietcombank / MoMo. Tiền về trong 15 phút.`
-                  )
-                }
+                    `Đã gửi lệnh rút ${formatVND(amountToWithdraw)} về ${withdrawChannel}. Yêu cầu đã chuyển sang Admin Quỹ Escrow để duyệt chi.`
+                  );
+                }}
                 className="w-full rounded-full bg-[#00738C] py-3 text-xs font-bold text-white hover:bg-[#005A6E] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {availableBalance > 0
-                  ? 'Rút tiền nhanh về Ngân hàng / MoMo'
+                  ? `Rút ngay ${formatVND(availableBalance)}`
                   : 'Chưa có số dư khả dụng để rút'}
               </button>
               {withdrawnMsg && (
                 <p className="rounded-xl bg-[#D6EAD4] p-3 text-xs font-semibold text-[#132A2E]">
                   {withdrawnMsg}
                 </p>
+              )}
+
+              {withdrawals.length > 0 && (
+                <div className="space-y-2 border-t border-[#EFF2D8] pt-3">
+                  <p className="text-xs font-bold text-[#132A2E]">Lịch sử lệnh rút tiền</p>
+                  <div className="max-h-48 space-y-2 overflow-y-auto">
+                    {withdrawals.map((w) => (
+                      <div
+                        key={w.id}
+                        className="flex items-center justify-between gap-2 rounded-xl bg-[#FAFAF7] px-3 py-2 text-[11px]"
+                      >
+                        <div>
+                          <p className="font-bold text-[#00738C]">
+                            {w.id} • {formatVND(w.amount)}
+                          </p>
+                          <p className="text-[#496267]">
+                            {w.channel} • {w.createdAt}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            w.status === 'approved'
+                              ? 'bg-[#D6EAD4] text-[#00738C]'
+                              : w.status === 'rejected'
+                                ? 'bg-[#FEE2E2] text-[#991B1B]'
+                                : 'bg-[#EFF2D8] text-[#9A3412]'
+                          }`}
+                        >
+                          {w.status === 'approved'
+                            ? 'Đã chuyển khoản'
+                            : w.status === 'rejected'
+                              ? 'Đã từ chối'
+                              : 'Chờ Admin duyệt'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           </div>
