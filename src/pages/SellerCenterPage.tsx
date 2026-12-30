@@ -33,6 +33,7 @@ interface SellerCenterPageProps {
   onDeleteProduct: (productId: string) => void;
   onUpdateOrderStatus: (orderId: string, status: Order['status']) => void;
   onUpdateOrderDeadline: (orderId: string, deadlineDate: string) => void;
+  onVerifyOrderPackaging: (orderId: string, proofName: string) => void;
   onUpdateArtisan: (updated: Artisan) => void;
   onViewPublicStore: () => void;
 }
@@ -49,6 +50,7 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
   onDeleteProduct,
   onUpdateOrderStatus,
   onUpdateOrderDeadline,
+  onVerifyOrderPackaging,
   onUpdateArtisan,
   onViewPublicStore,
 }) => {
@@ -149,7 +151,12 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
   // Packaging Checklist
   const [packCategory, setPackCategory] = useState<'ceramic' | 'painting' | 'knitwear'>('ceramic');
   const [checks, setChecks] = useState<boolean[]>([true, true, false]);
+  const [selectedPackOrderId, setSelectedPackOrderId] = useState<string>('');
   const [videoUploaded, setVideoUploaded] = useState(false);
+  const [packProofName, setPackProofName] = useState('');
+  const [packProofUrl, setPackProofUrl] = useState<string | null>(null);
+  const [packProofIsVideo, setPackProofIsVideo] = useState(true);
+  const [packActivatedOrderId, setPackActivatedOrderId] = useState<string | null>(null);
 
   // Finance withdraw state
   const [withdrawnMsg, setWithdrawnMsg] = useState('');
@@ -826,83 +833,204 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
 
         {/* TAB 5: 3-Layer Packaging Checklist */}
         {tab === 'packaging' && (
-          <div className="mt-6 rounded-2xl border border-[#81B0B2]/35 bg-white p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="font-display text-lg font-extrabold text-[#132A2E]">
-                  Quy chuẩn đóng gói 3 lớp &amp; Kích hoạt Tem Bảo Hiểm 100%
-                </h2>
-                <p className="mt-1 text-xs text-[#496267]">
-                  Hoàn tất 3 bước kiểm tra và tải video niêm phong hộp để kích hoạt bảo hiểm vỡ hỏng
-                  100% cho đơn hàng.
-                </p>
+          <div className="mt-6 space-y-5">
+            <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-lg font-extrabold text-[#132A2E]">
+                    Quy chuẩn đóng gói 3 lớp &amp; Kích hoạt Tem Bảo Hiểm 100%
+                  </h2>
+                  <p className="mt-1 text-xs text-[#496267]">
+                    Chọn đơn hàng, hoàn tất 3 bước kiểm tra và tải video/ảnh niêm phong hộp từ thiết
+                    bị để kích hoạt Tem Bảo Hiểm vỡ hỏng 100%.
+                  </p>
+                </div>
+                <div className="inline-flex rounded-full border border-[#81B0B2]/45 p-1">
+                  {(
+                    [
+                      { id: 'ceramic', label: 'Gốm sứ' },
+                      { id: 'painting', label: 'Tranh kính' },
+                      { id: 'knitwear', label: 'Đan len' },
+                    ] as const
+                  ).map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setPackCategory(c.id)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${
+                        packCategory === c.id ? 'bg-[#00738C] text-white' : 'text-[#496267]'
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="inline-flex rounded-full border border-[#81B0B2]/45 p-1">
-                {(
-                  [
-                    { id: 'ceramic', label: 'Gốm sứ' },
-                    { id: 'painting', label: 'Tranh kính' },
-                    { id: 'knitwear', label: 'Đan len' },
-                  ] as const
-                ).map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setPackCategory(c.id)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${
-                      packCategory === c.id ? 'bg-[#00738C] text-white' : 'text-[#496267]'
-                    }`}
+
+              {/* Select order to verify packaging */}
+              <div className="mt-4 rounded-xl border border-[#81B0B2]/35 bg-[#FAFAF7] p-4">
+                <label className="mb-1.5 block text-xs font-bold text-[#132A2E]">
+                  Chọn đơn hàng cần đóng gói &amp; kích hoạt Tem Bảo Hiểm
+                </label>
+                {studioOrders.length === 0 ? (
+                  <p className="text-xs text-[#496267]">Chưa có đơn hàng nào thuộc xưởng.</p>
+                ) : (
+                  <select
+                    value={selectedPackOrderId || studioOrders[0]?.id || ''}
+                    onChange={(e) => {
+                      setSelectedPackOrderId(e.target.value);
+                      setPackActivatedOrderId(null);
+                    }}
+                    className="w-full rounded-xl border border-[#81B0B2]/50 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#132A2E] outline-none focus:border-[#00738C]"
                   >
-                    {c.label}
-                  </button>
+                    {studioOrders.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.id} — {o.productName} ({o.buyerName}){' '}
+                        {o.packagingVerified ? '✓ Đã có Tem Bảo Hiểm' : '• Chưa kích hoạt'}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <div className="mt-4 space-y-3">
+                {checklistSteps.map((stepText, idx) => (
+                  <label
+                    key={stepText}
+                    className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#EFF2D8] bg-[#FAFAF7] p-3.5 text-sm text-[#132A2E]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checks[idx]}
+                      onChange={(e) => {
+                        const next = [...checks];
+                        next[idx] = e.target.checked;
+                        setChecks(next);
+                      }}
+                      className="h-5 w-5 rounded accent-[#00738C]"
+                    />
+                    <span className="font-medium">{stepText}</span>
+                  </label>
                 ))}
               </div>
-            </div>
 
-            <div className="mt-5 space-y-3">
-              {checklistSteps.map((stepText, idx) => (
-                <label
-                  key={stepText}
-                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#EFF2D8] bg-[#FAFAF7] p-3.5 text-sm text-[#132A2E]"
-                >
-                  <input
-                    type="checkbox"
-                    checked={checks[idx]}
-                    onChange={(e) => {
-                      const next = [...checks];
-                      next[idx] = e.target.checked;
-                      setChecks(next);
+              {/* Upload real video or photo proof */}
+              <div className="mt-5 space-y-3 rounded-2xl bg-[#EFF2D8] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-[#00738C] bg-white px-4 py-2.5 text-xs font-bold text-[#00738C] hover:bg-[#FAFAF7]">
+                    <Video className="h-4 w-4" />
+                    {videoUploaded
+                      ? `Đổi tệp bằng chứng (${packProofName})`
+                      : 'Tải video / ảnh niêm phong hộp 3 lớp từ thiết bị'}
+                    <input
+                      type="file"
+                      accept="video/*,image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        if (packProofUrl) URL.revokeObjectURL(packProofUrl);
+                        setPackProofUrl(URL.createObjectURL(file));
+                        setPackProofName(file.name);
+                        setPackProofIsVideo(file.type.startsWith('video/'));
+                        setVideoUploaded(true);
+                        setPackActivatedOrderId(null);
+                      }}
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    disabled={!allChecked || studioOrders.length === 0}
+                    onClick={() => {
+                      const targetId = selectedPackOrderId || studioOrders[0]?.id;
+                      if (!targetId) return;
+                      onVerifyOrderPackaging(targetId, packProofName || 'packing_3layer.mp4');
+                      setPackActivatedOrderId(targetId);
                     }}
-                    className="h-5 w-5 rounded accent-[#00738C]"
-                  />
-                  <span className="font-medium">{stepText}</span>
-                </label>
-              ))}
+                    className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold transition ${
+                      allChecked && studioOrders.length > 0
+                        ? 'bg-[#00738C] text-white hover:bg-[#005A6E]'
+                        : 'cursor-not-allowed bg-white text-[#496267] opacity-75'
+                    }`}
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                    {allChecked
+                      ? 'Kích hoạt Tem Bảo Hiểm 100% cho đơn này'
+                      : 'Tích đủ 3 bước & tải video/ảnh để kích hoạt'}
+                  </button>
+                </div>
+
+                {packProofUrl && (
+                  <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#81B0B2]/40 bg-white p-3">
+                    {packProofIsVideo ? (
+                      <video
+                        src={packProofUrl}
+                        controls
+                        className="h-28 w-48 rounded-lg bg-black object-cover"
+                      />
+                    ) : (
+                      <img
+                        src={packProofUrl}
+                        alt="Ảnh bằng chứng đóng gói 3 lớp"
+                        className="h-28 w-48 rounded-lg object-cover"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1 text-xs">
+                      <p className="font-bold text-[#132A2E]">Bằng chứng đã tải lên:</p>
+                      <p className="truncate text-[#00738C]">{packProofName}</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (packProofUrl) URL.revokeObjectURL(packProofUrl);
+                          setPackProofUrl(null);
+                          setPackProofName('');
+                          setVideoUploaded(false);
+                        }}
+                        className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#991B1B] hover:underline"
+                      >
+                        <Trash2 className="h-3 w-3" /> Xóa tệp này
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {packActivatedOrderId && (
+                  <div className="flex items-center gap-2 rounded-xl bg-[#D6EAD4] px-4 py-2.5 text-xs font-bold text-[#132A2E]">
+                    <CheckCircle2 className="h-4 w-4 text-[#00738C]" />
+                    Đã kích hoạt Tem Bảo Hiểm Vỡ Hỏng 100% (Mã BH3L-{packActivatedOrderId}) cho đơn{' '}
+                    <span className="text-[#00738C]">{packActivatedOrderId}</span>!
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#EFF2D8] p-4">
-              <button
-                type="button"
-                onClick={() => setVideoUploaded(true)}
-                className="inline-flex items-center gap-2 rounded-full border-2 border-[#00738C] bg-white px-4 py-2.5 text-xs font-bold text-[#00738C]"
-              >
-                <Video className="h-4 w-4" />
-                {videoUploaded
-                  ? 'Đã tải video niêm phong hộp (packing_3layer.mp4)'
-                  : 'Quay / Tải video bằng chứng đóng gói 3 lớp'}
-              </button>
-
-              <div
-                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold ${
-                  allChecked
-                    ? 'bg-[#D6EAD4] text-[#00738C]'
-                    : 'bg-white text-[#496267]'
-                }`}
-              >
-                <ShieldCheck className="h-4 w-4" />
-                {allChecked
-                  ? 'Đã kích hoạt Tem Bảo Hiểm Vỡ Hỏng 100%'
-                  : 'Hoàn tất checklist & video để kích hoạt Tem Bảo Hiểm'}
+            {/* Verified orders summary */}
+            <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5">
+              <h3 className="font-display text-sm font-extrabold text-[#132A2E]">
+                Trạng thái Tem Bảo Hiểm 3 lớp theo đơn hàng
+              </h3>
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {studioOrders.map((o) => (
+                  <div
+                    key={o.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[#EFF2D8] bg-[#FAFAF7] px-3.5 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#00738C]">{o.id}</p>
+                      <p className="truncate text-[#132A2E]">{o.productName}</p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                        o.packagingVerified
+                          ? 'bg-[#D6EAD4] text-[#00738C]'
+                          : 'bg-[#EFF2D8] text-[#496267]'
+                      }`}
+                    >
+                      {o.packagingVerified ? '✓ Đã kích hoạt 100%' : 'Chưa kích hoạt'}
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
