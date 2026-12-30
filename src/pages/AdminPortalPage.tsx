@@ -184,20 +184,138 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
     ];
 
   const handleExportCsv = () => {
-    const rows = [
-      ['MaDon', 'KhachHang', 'NgheNhan', 'TongTien', 'EscrowDangGiu', 'TrangThai'].join(','),
+    const csvCell = (val: string | number | undefined | null) => {
+      const str = String(val ?? '');
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+
+    const statusVi: Record<Order['status'], string> = {
+      pending: 'Chờ xác nhận',
+      crafting: 'Đang chế tác',
+      shipping: 'Đang giao hàng',
+      inspecting_48h: 'Chờ đồng kiểm 48h',
+      completed: 'Hoàn thành - Đã giải ngân',
+      disputed: 'Đang giám định bảo hiểm',
+    };
+
+    const withdrawStatusVi: Record<WithdrawalRequest['status'], string> = {
+      pending: 'Chờ Admin duyệt chi',
+      approved: 'Đã chuyển khoản',
+      rejected: 'Đã từ chối - Hoàn số dư',
+    };
+
+    const totalOrdersAmount = orders.reduce((s, o) => s + o.totalAmount, 0);
+    const totalDepositAmount = orders.reduce((s, o) => s + o.depositPaid, 0);
+    const totalEscrowHeld = orders.reduce((s, o) => s + o.escrowHeldAmount, 0);
+    const totalPlatformFee = orders
+      .filter((o) => o.status === 'completed')
+      .reduce((s, o) => s + Math.round(o.totalAmount * (platformFeePercent / 100)), 0);
+
+    const rows: string[] = [
+      [
+        'Mã đơn',
+        'Thời gian đặt',
+        'Khách hàng',
+        'Xưởng / Nghệ nhân',
+        'Tác phẩm',
+        'Loại đơn',
+        'Tổng giá trị (VNĐ)',
+        'Đã thanh toán / Cọc (VNĐ)',
+        'Đang giữ Escrow (VNĐ)',
+        `Phí sàn ${platformFeePercent}% (VNĐ)`,
+        'Bảo hiểm 3 lớp',
+        'Vận chuyển',
+        'Hạn giao',
+        'Trạng thái',
+      ]
+        .map(csvCell)
+        .join(','),
       ...orders.map((o) =>
-        [o.id, o.buyerName, o.artisanName, o.totalAmount, o.escrowHeldAmount, o.status].join(',')
+        [
+          o.id,
+          o.createdAt,
+          o.buyerName,
+          o.artisanName,
+          o.productName,
+          o.orderType === 'custom' ? 'Đặt làm Custom' : 'Hàng có sẵn',
+          o.totalAmount,
+          o.depositPaid,
+          o.escrowHeldAmount,
+          o.status === 'completed' ? Math.round(o.totalAmount * (platformFeePercent / 100)) : 0,
+          o.fragileInsurance ? 'Có (100%)' : 'Tiêu chuẩn',
+          o.trackingCode ? `${o.carrier} (${o.trackingCode})` : o.carrier,
+          o.deadlineDate,
+          statusVi[o.status] ?? o.status,
+        ]
+          .map(csvCell)
+          .join(',')
       ),
-    ].join('\n');
-    const blob = new Blob([rows], { type: 'text/csv;charset=utf-8;' });
+      [
+        'TỔNG CỘNG',
+        `${orders.length} đơn`,
+        '',
+        '',
+        '',
+        '',
+        totalOrdersAmount,
+        totalDepositAmount,
+        totalEscrowHeld,
+        totalPlatformFee,
+        '',
+        '',
+        '',
+        '',
+      ]
+        .map(csvCell)
+        .join(','),
+    ];
+
+    if (withdrawals.length > 0) {
+      rows.push('');
+      rows.push(
+        [
+          'MÃ LỆNH RÚT TIỀN',
+          'Thời gian gửi',
+          'Xưởng',
+          'Nghệ nhân',
+          'Số tiền rút (VNĐ)',
+          'Tài khoản nhận',
+          'Trạng thái',
+          'Thời gian xử lý',
+        ]
+          .map(csvCell)
+          .join(',')
+      );
+      withdrawals.forEach((w) => {
+        rows.push(
+          [
+            w.id,
+            w.createdAt,
+            w.studioName,
+            w.artisanName,
+            w.amount,
+            w.channel,
+            withdrawStatusVi[w.status] ?? w.status,
+            w.processedAt ?? '',
+          ]
+            .map(csvCell)
+            .join(',')
+        );
+      });
+    }
+
+    // Add UTF-8 BOM (\uFEFF) and CRLF line endings so Excel renders Vietnamese 100% accurately
+    const csvContent = '\uFEFF' + rows.join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = 'handy-admin-report.csv';
     a.click();
     URL.revokeObjectURL(url);
-    setExportMsg('Đã xuất báo cáo doanh thu & đối soát Escrow (handy-admin-report.csv).');
+    setExportMsg(
+      `Đã xuất báo cáo chuẩn UTF-8 tiếng Việt (${orders.length} đơn hàng${withdrawals.length > 0 ? ` & ${withdrawals.length} lệnh rút tiền` : ''}) — handy-admin-report.csv.`
+    );
   };
 
   const SidebarContent = () => (
