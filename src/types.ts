@@ -226,3 +226,15 @@ export interface DisputeTicket {
   lastUpdate: string;
   status: 'open' | 'resolved_buyer' | 'resolved_artisan';
 }
+
+export interface WithdrawalRequest {
+  id: string;
+  artisanId: string;
+  artisanName: string;
+  studioName: string;
+  amount: number;
+  channel: string;
+  createdAt: string;
+  status: 'pending' | 'approved' | 'rejected';
+  processedAt?: string;
+}
