@@ -994,7 +994,7 @@ export const SellerCenterPage: React.FC<SellerCenterPageProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <label className="inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border-2 border-[#00738C] bg-white px-4 py-2.5 text-xs font-bold text-[#00738C] hover:bg-[#FAFAF7]">
                     <Video className="h-4 w-4 shrink-0" />
-                    <span className="max-w-[260px] truncate">
+                    <span className={activeProof ? 'max-w-[260px] truncate' : ''}>
                       {activeProof
                         ? `Đổi tệp (${activeProof.name})`
                         : 'Tải video / ảnh niêm phong hộp 3 lớp từ thiết bị'}
