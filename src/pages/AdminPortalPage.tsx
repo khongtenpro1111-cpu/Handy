@@ -881,7 +881,51 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
           {/* 3. PRODUCTS MODERATION */}
           {section === 'products' && (
             <div className="overflow-hidden rounded-2xl border border-[#81B0B2]/35 bg-white">
-              <div className="overflow-x-auto">
+              {/* Mobile Cards */}
+              <div className="divide-y divide-[#EFF2D8] md:hidden">
+                {products.map((p) => (
+                  <div key={p.id} className="space-y-2 p-4 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-bold text-[#132A2E]">{p.name}</p>
+                        <p className="mt-0.5 text-[11px] text-[#496267]">{p.categoryLabel}</p>
+                      </div>
+                      <span className="tabular-nums shrink-0 font-extrabold text-[#00738C]">
+                        {formatVND(p.price)}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#D6EAD4] px-2.5 py-0.5 text-[10px] font-bold text-[#132A2E]">
+                          <CheckCircle2 className="h-3 w-3 text-[#00738C]" />
+                          Đạt chuẩn
+                        </span>
+                        {p.acceptsCustom && (
+                          <span className="rounded-full bg-[#EFF2D8] px-2 py-0.5 text-[10px] font-semibold text-[#00738C]">
+                            Custom
+                          </span>
+                        )}
+                        {p.esgLabels.length > 0 && (
+                          <span className="rounded-full bg-[#D6EAD4]/70 px-2 py-0.5 text-[10px] font-semibold text-[#132A2E]">
+                            Nhãn Xanh
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteProduct(p.id, p.name)}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#FCA5A5] bg-white px-2.5 py-1 text-[10px] font-bold text-[#991B1B] hover:bg-[#FEE2E2]"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        Gỡ
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#EFF2D8] text-[#132A2E]">
                     <tr>
@@ -897,14 +941,14 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
                       <tr key={p.id}>
                         <td className="px-4 py-3 font-bold text-[#132A2E]">{p.name}</td>
                         <td className="px-4 py-3 text-[#496267]">{p.categoryLabel}</td>
-                        <td className="tabular-nums px-4 py-3 font-bold text-[#00738C]">
+                        <td className="tabular-nums whitespace-nowrap px-4 py-3 font-bold text-[#00738C]">
                           {formatVND(p.price)}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-3">
                           {p.acceptsCustom ? 'Custom • ' : ''}
                           {p.esgLabels.length > 0 ? 'Nhãn Xanh' : 'Tiêu chuẩn'}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-3">
                           <div className="flex items-center gap-2">
                             <span className="inline-flex items-center gap-1 rounded-full bg-[#D6EAD4] px-2.5 py-0.5 text-[10px] font-bold text-[#132A2E]">
                               <CheckCircle2 className="h-3 w-3 text-[#00738C]" />
@@ -954,66 +998,136 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
                     Chưa có yêu cầu rút tiền nào từ nghệ nhân.
                   </p>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-[#EFF2D8] text-[#132A2E]">
-                        <tr>
-                          <th className="px-4 py-3 font-bold">Mã lệnh &amp; Thời gian</th>
-                          <th className="px-4 py-3 font-bold">Xưởng / Nghệ nhân</th>
-                          <th className="px-4 py-3 font-bold">Số tiền rút</th>
-                          <th className="px-4 py-3 font-bold">Tài khoản nhận</th>
-                          <th className="px-4 py-3 font-bold">Xử lý chi trả</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#EFF2D8]">
-                        {withdrawals.map((w) => (
-                          <tr key={w.id}>
-                            <td className="px-4 py-3">
+                  <>
+                    {/* Mobile Card View (no squished columns, zero horizontal scroll) */}
+                    <div className="divide-y divide-[#EFF2D8] md:hidden">
+                      {withdrawals.map((w) => (
+                        <div key={w.id} className="space-y-3 p-4 text-xs">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
                               <p className="font-bold text-[#00738C]">{w.id}</p>
                               <p className="text-[11px] text-[#496267]">{w.createdAt}</p>
-                            </td>
-                            <td className="px-4 py-3">
-                              <p className="font-bold text-[#132A2E]">{w.studioName}</p>
-                              <p className="text-[11px] text-[#496267]">{w.artisanName}</p>
-                            </td>
-                            <td className="tabular-nums px-4 py-3 font-extrabold text-[#00738C]">
+                            </div>
+                            <p className="tabular-nums text-base font-extrabold text-[#00738C]">
                               {formatVND(w.amount)}
-                            </td>
-                            <td className="px-4 py-3 text-[#132A2E]">{w.channel}</td>
-                            <td className="px-4 py-3">
-                              {w.status === 'pending' ? (
-                                <div className="flex flex-wrap gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => onProcessWithdrawal(w.id, 'approved')}
-                                    className="rounded-full bg-[#00738C] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#005A6E]"
-                                  >
-                                    Duyệt &amp; Chuyển khoản
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => onProcessWithdrawal(w.id, 'rejected')}
-                                    className="rounded-full border border-[#81B0B2] px-3 py-1.5 text-[11px] font-bold text-[#496267] hover:bg-[#FAFAF7]"
-                                  >
-                                    Từ chối
-                                  </button>
-                                </div>
-                              ) : w.status === 'approved' ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-[#D6EAD4] px-2.5 py-1 text-[11px] font-bold text-[#00738C]">
-                                  <CheckCircle2 className="h-3 w-3" />
-                                  Đã chuyển khoản {w.processedAt ? `(${w.processedAt})` : ''}
-                                </span>
-                              ) : (
-                                <span className="rounded-full bg-[#FEE2E2] px-2.5 py-1 text-[11px] font-bold text-[#991B1B]">
-                                  Đã từ chối • Hoàn số dư
-                                </span>
-                              )}
-                            </td>
+                            </p>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FAFAF7] p-3">
+                            <div>
+                              <p className="text-[10px] font-semibold uppercase tracking-wide text-[#496267]">
+                                Xưởng / Nghệ nhân
+                              </p>
+                              <p className="mt-0.5 font-bold text-[#132A2E]">{w.studioName}</p>
+                              <p className="text-[11px] text-[#496267]">{w.artisanName}</p>
+                            </div>
+                            <div>
+                              <p className="text-[10px] font-semibold uppercase tracking-wide text-[#496267]">
+                                Tài khoản nhận
+                              </p>
+                              <p className="mt-0.5 font-semibold text-[#132A2E]">{w.channel}</p>
+                            </div>
+                          </div>
+
+                          <div className="pt-0.5">
+                            {w.status === 'pending' ? (
+                              <div className="flex gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => onProcessWithdrawal(w.id, 'approved')}
+                                  className="flex-1 rounded-full bg-[#00738C] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#005A6E]"
+                                >
+                                  Duyệt &amp; Chuyển khoản
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onProcessWithdrawal(w.id, 'rejected')}
+                                  className="rounded-full border border-[#81B0B2] px-4 py-2 text-[11px] font-bold text-[#496267] hover:bg-[#FAFAF7]"
+                                >
+                                  Từ chối
+                                </button>
+                              </div>
+                            ) : w.status === 'approved' ? (
+                              <span className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#D6EAD4] px-3 py-2 text-[11px] font-bold text-[#00738C]">
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Đã chuyển khoản {w.processedAt ? `(${w.processedAt})` : ''}
+                              </span>
+                            ) : (
+                              <span className="inline-flex w-full items-center justify-center rounded-full bg-[#FEE2E2] px-3 py-2 text-[11px] font-bold text-[#991B1B]">
+                                Đã từ chối • Hoàn số dư
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Desktop Table View */}
+                    <div className="hidden overflow-x-auto md:block">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-[#EFF2D8] text-[#132A2E]">
+                          <tr>
+                            <th className="whitespace-nowrap px-4 py-3 font-bold">
+                              Mã lệnh &amp; Thời gian
+                            </th>
+                            <th className="px-4 py-3 font-bold">Xưởng / Nghệ nhân</th>
+                            <th className="whitespace-nowrap px-4 py-3 font-bold">Số tiền rút</th>
+                            <th className="px-4 py-3 font-bold">Tài khoản nhận</th>
+                            <th className="px-4 py-3 font-bold">Xử lý chi trả</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody className="divide-y divide-[#EFF2D8]">
+                          {withdrawals.map((w) => (
+                            <tr key={w.id}>
+                              <td className="whitespace-nowrap px-4 py-3">
+                                <p className="font-bold text-[#00738C]">{w.id}</p>
+                                <p className="text-[11px] text-[#496267]">{w.createdAt}</p>
+                              </td>
+                              <td className="px-4 py-3">
+                                <p className="font-bold text-[#132A2E]">{w.studioName}</p>
+                                <p className="text-[11px] text-[#496267]">{w.artisanName}</p>
+                              </td>
+                              <td className="tabular-nums whitespace-nowrap px-4 py-3 font-extrabold text-[#00738C]">
+                                {formatVND(w.amount)}
+                              </td>
+                              <td className="whitespace-nowrap px-4 py-3 text-[#132A2E]">
+                                {w.channel}
+                              </td>
+                              <td className="px-4 py-3">
+                                {w.status === 'pending' ? (
+                                  <div className="flex flex-wrap gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => onProcessWithdrawal(w.id, 'approved')}
+                                      className="rounded-full bg-[#00738C] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#005A6E]"
+                                    >
+                                      Duyệt &amp; Chuyển khoản
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => onProcessWithdrawal(w.id, 'rejected')}
+                                      className="rounded-full border border-[#81B0B2] px-3 py-1.5 text-[11px] font-bold text-[#496267] hover:bg-[#FAFAF7]"
+                                    >
+                                      Từ chối
+                                    </button>
+                                  </div>
+                                ) : w.status === 'approved' ? (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#D6EAD4] px-2.5 py-1 text-[11px] font-bold text-[#00738C]">
+                                    <CheckCircle2 className="h-3 w-3" />
+                                    Đã chuyển khoản {w.processedAt ? `(${w.processedAt})` : ''}
+                                  </span>
+                                ) : (
+                                  <span className="rounded-full bg-[#FEE2E2] px-2.5 py-1 text-[11px] font-bold text-[#991B1B]">
+                                    Đã từ chối • Hoàn số dư
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 )}
               </div>
 
@@ -1024,31 +1138,76 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
                     Đối soát Quỹ Escrow theo đơn hàng
                   </h2>
                 </div>
-                <div className="overflow-x-auto">
+
+                {/* Mobile Card View */}
+                <div className="divide-y divide-[#EFF2D8] md:hidden">
+                  {orders.map((o) => (
+                    <div key={o.id} className="space-y-2.5 p-4 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-bold text-[#00738C]">{o.id}</p>
+                          <p className="text-[11px] text-[#496267]">{o.artisanName}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="tabular-nums font-extrabold text-[#132A2E]">
+                            {formatVND(o.escrowHeldAmount)}
+                          </p>
+                          <p className="text-[10px] text-[#496267]">
+                            {o.escrowHeldAmount > 0 && o.escrowCountdownHours
+                              ? `Đồng kiểm: còn ${o.escrowCountdownHours}h`
+                              : 'Escrow đã hoàn tất'}
+                          </p>
+                        </div>
+                      </div>
+                      <div>
+                        {o.escrowHeldAmount > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => onReleaseEscrow(o.id)}
+                            className="w-full rounded-full bg-[#00738C] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#005A6E]"
+                          >
+                            Giải ngân thủ công
+                          </button>
+                        ) : (
+                          <span className="inline-flex w-full items-center justify-center rounded-full bg-[#D6EAD4]/65 px-3 py-1.5 text-[11px] font-bold text-[#00738C]">
+                            Đã giải ngân
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#EFF2D8] text-[#132A2E]">
                       <tr>
-                        <th className="px-4 py-3 font-bold">Mã đơn</th>
+                        <th className="whitespace-nowrap px-4 py-3 font-bold">Mã đơn</th>
                         <th className="px-4 py-3 font-bold">Nghệ nhân</th>
-                        <th className="px-4 py-3 font-bold">Tiền đang giữ Escrow</th>
-                        <th className="px-4 py-3 font-bold">Đếm ngược 48h</th>
+                        <th className="whitespace-nowrap px-4 py-3 font-bold">
+                          Tiền đang giữ Escrow
+                        </th>
+                        <th className="whitespace-nowrap px-4 py-3 font-bold">Đếm ngược 48h</th>
                         <th className="px-4 py-3 font-bold">Hành động</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#EFF2D8]">
                       {orders.map((o) => (
                         <tr key={o.id}>
-                          <td className="px-4 py-3 font-bold text-[#00738C]">{o.id}</td>
+                          <td className="whitespace-nowrap px-4 py-3 font-bold text-[#00738C]">
+                            {o.id}
+                          </td>
                           <td className="px-4 py-3 text-[#132A2E]">{o.artisanName}</td>
-                          <td className="tabular-nums px-4 py-3 font-extrabold text-[#132A2E]">
+                          <td className="tabular-nums whitespace-nowrap px-4 py-3 font-extrabold text-[#132A2E]">
                             {formatVND(o.escrowHeldAmount)}
                           </td>
-                          <td className="px-4 py-3 text-[#496267]">
+                          <td className="whitespace-nowrap px-4 py-3 text-[#496267]">
                             {o.escrowHeldAmount > 0 && o.escrowCountdownHours
                               ? `Còn ${o.escrowCountdownHours} giờ`
                               : '—'}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="whitespace-nowrap px-4 py-3">
                             {o.escrowHeldAmount > 0 ? (
                               <button
                                 type="button"
