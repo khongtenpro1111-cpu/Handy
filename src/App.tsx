@@ -34,6 +34,7 @@ import {
   Order,
   Product,
   UserRole,
+  WithdrawalRequest,
 } from './types';
 import { Navbar, ThemePreference } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -205,6 +206,18 @@ export function App() {
   const [claims, setClaims] = useState<FragileClaim[]>(INITIAL_CLAIMS);
   const [esgAudits, setEsgAudits] = useState<EsgAuditItem[]>(INITIAL_ESG_AUDITS);
   const [disputes, setDisputes] = useState<DisputeTicket[]>(INITIAL_DISPUTES);
+  const [withdrawals, setWithdrawals] = useState<WithdrawalRequest[]>(() => {
+    try {
+      const raw = localStorage.getItem('handy-withdrawals');
+      if (raw) {
+        const parsed = JSON.parse(raw) as WithdrawalRequest[];
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
   const [platformConfig, setPlatformConfig] = useState<{
     platformFeePercent: number;
     fragileInsuranceFee: number;
@@ -361,6 +374,14 @@ export function App() {
       subscribeCollection<EsgAuditItem>('esgAudits', (list) => setEsgAudits(list)),
       subscribeCollection<DisputeTicket>('disputes', (list) => setDisputes(list)),
       subscribeCollection<AuditLogEntry>('auditLogs', (list) => setAuditLogs(list)),
+      subscribeCollection<WithdrawalRequest>('withdrawals', (list) => {
+        setWithdrawals(list);
+        try {
+          localStorage.setItem('handy-withdrawals', JSON.stringify(list));
+        } catch {
+          // ignore
+        }
+      }),
     ];
 
     return () => {
@@ -612,7 +633,12 @@ export function App() {
     setOrders((prev) =>
       prev.map((o) => {
         if (o.id !== orderId) return o;
-        const updated: Order = { ...o, status: 'completed', escrowHeldAmount: 0 };
+        const updated: Order = {
+          ...o,
+          status: 'completed',
+          escrowHeldAmount: 0,
+          escrowCountdownHours: undefined,
+        };
         void upsertDocument('orders', updated);
         return updated;
       })
@@ -894,7 +920,37 @@ export function App() {
             artisan={sellerOwnArtisan}
             products={products}
             orders={orders}
+            withdrawals={withdrawals.filter((w) => w.artisanId === sellerOwnArtisan.id)}
             platformFeePercent={platformConfig.platformFeePercent}
+            onRequestWithdrawal={({ amount, channel }) => {
+              const now = new Date();
+              const pad = (n: number) => String(n).padStart(2, '0');
+              const createdAt = `${pad(now.getHours())}:${pad(now.getMinutes())} • ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+              const req: WithdrawalRequest = {
+                id: `WD-${pad(now.getMonth() + 1)}${pad(now.getDate())}-${Math.floor(1000 + Math.random() * 8999)}`,
+                artisanId: sellerOwnArtisan.id,
+                artisanName: sellerOwnArtisan.name,
+                studioName: sellerOwnArtisan.studioName,
+                amount,
+                channel,
+                createdAt,
+                status: 'pending',
+              };
+              setWithdrawals((prev) => {
+                const next = [req, ...prev];
+                try {
+                  localStorage.setItem('handy-withdrawals', JSON.stringify(next));
+                } catch {
+                  // ignore
+                }
+                return next;
+              });
+              void upsertDocument('withdrawals', req);
+              appendAuditLog(
+                `${sellerOwnArtisan.studioName} gửi lệnh rút ${amount.toLocaleString('vi-VN')}₫ (${req.id}) về ${channel}`
+              );
+              notify(`Đã gửi lệnh rút ${amount.toLocaleString('vi-VN')} ₫ — đang chờ Admin duyệt chi`);
+            }}
             onAddProduct={(newProd) => {
               setProducts((prev) => [newProd, ...prev]);
               void upsertDocument('products', newProd);
@@ -1006,6 +1062,34 @@ export function App() {
             esgAudits={esgAudits}
             disputes={disputes}
             auditLogs={auditLogs}
+            withdrawals={withdrawals}
+            onProcessWithdrawal={(id, status) => {
+              const now = new Date();
+              const pad = (n: number) => String(n).padStart(2, '0');
+              const processedAt = `${pad(now.getHours())}:${pad(now.getMinutes())} • ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+              setWithdrawals((prev) => {
+                const next = prev.map((w) => {
+                  if (w.id !== id) return w;
+                  const updated: WithdrawalRequest = { ...w, status, processedAt };
+                  void upsertDocument('withdrawals', updated);
+                  return updated;
+                });
+                try {
+                  localStorage.setItem('handy-withdrawals', JSON.stringify(next));
+                } catch {
+                  // ignore
+                }
+                return next;
+              });
+              appendAuditLog(
+                `Xử lý lệnh rút tiền ${id} → ${status === 'approved' ? 'Đã duyệt chuyển khoản' : 'Từ chối & hoàn số dư'}`
+              );
+              notify(
+                status === 'approved'
+                  ? `Đã duyệt chuyển khoản lệnh rút ${id}`
+                  : `Đã từ chối lệnh rút ${id} và hoàn số dư cho xưởng`
+              );
+            }}
             platformFeePercent={platformConfig.platformFeePercent}
             fragileInsuranceFee={platformConfig.fragileInsuranceFee}
             onSavePlatformConfig={(cfg) => {
