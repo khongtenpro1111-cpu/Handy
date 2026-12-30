@@ -34,6 +34,11 @@ import {
   WithdrawalRequest,
 } from '../types';
 import { formatVND } from '../data/mockData';
+import {
+  ALL_ADMIN_SECTIONS,
+  DEFAULT_STAFF_PERMISSIONS,
+  EditableStaffRole,
+} from '../data/authAccounts';
 import { BrandLogo } from '../components/BrandLogo';
 
 interface AdminPortalPageProps {
@@ -49,6 +54,8 @@ interface AdminPortalPageProps {
   onProcessWithdrawal: (id: string, status: 'approved' | 'rejected') => void;
   platformFeePercent: number;
   fragileInsuranceFee: number;
+  staffPermissions: Record<EditableStaffRole, AdminSectionId[]>;
+  onSaveStaffPermissions: (perms: Record<EditableStaffRole, AdminSectionId[]>) => void;
   onSavePlatformConfig: (config: { platformFeePercent: number; fragileInsuranceFee: number }) => void;
   onUpdateKyc: (id: string, status: KycApplication['status']) => void;
   onUpdateClaim: (id: string, status: FragileClaim['status']) => void;
@@ -72,6 +79,8 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
   onProcessWithdrawal,
   platformFeePercent,
   fragileInsuranceFee,
+  staffPermissions,
+  onSaveStaffPermissions,
   onSavePlatformConfig,
   onUpdateKyc,
   onUpdateClaim,
@@ -86,8 +95,15 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
   const [platformFee, setPlatformFee] = useState(platformFeePercent);
   const [insuranceFee, setInsuranceFee] = useState(fragileInsuranceFee);
   const [configSavedMsg, setConfigSavedMsg] = useState('');
+  const [rbacDraft, setRbacDraft] =
+    useState<Record<EditableStaffRole, AdminSectionId[]>>(staffPermissions);
+  const [rbacSavedMsg, setRbacSavedMsg] = useState('');
   const [exportMsg, setExportMsg] = useState('');
   const [deniedMsg, setDeniedMsg] = useState('');
+
+  useEffect(() => {
+    setRbacDraft(staffPermissions);
+  }, [staffPermissions]);
 
   useEffect(() => {
     setPlatformFee(platformFeePercent);
@@ -1437,86 +1453,231 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
 
           {/* 9. SETTINGS & RBAC */}
           {section === 'settings' && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const clampedFee = Math.min(10, Math.max(1, Number(platformFee) || 4));
-                  const clampedIns = Math.max(0, Number(insuranceFee) || 0);
-                  onSavePlatformConfig({
-                    platformFeePercent: clampedFee,
-                    fragileInsuranceFee: clampedIns,
-                  });
-                  setConfigSavedMsg(
-                    `Đã lưu cấu hình: Phí sàn ${clampedFee}% • Bảo hiểm 3 lớp ${formatVND(clampedIns)}`
-                  );
-                  window.setTimeout(() => setConfigSavedMsg(''), 3500);
-                }}
-                className="space-y-4 rounded-2xl border border-[#81B0B2]/35 bg-white p-5"
-              >
-                <h2 className="font-display text-base font-extrabold text-[#132A2E]">
-                  Cấu hình phí sàn &amp; Bảo hiểm dễ vỡ
-                </h2>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#496267]">
-                    Tỷ lệ hoa hồng sàn (%)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={10}
-                    step={0.5}
-                    value={platformFee}
-                    onChange={(e) => setPlatformFee(Number(e.target.value))}
-                    className="tabular-nums w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#496267]">
-                    Phí gói vận chuyển &amp; bảo hiểm vỡ hỏng 3 lớp (VNĐ)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step={5000}
-                    value={insuranceFee}
-                    onChange={(e) => setInsuranceFee(Number(e.target.value))}
-                    className="tabular-nums w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-2 text-sm"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#00738C] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#005A6E]"
-                  >
-                    <Save className="h-3.5 w-3.5" />
-                    Lưu cấu hình hệ thống
-                  </button>
-                  {configSavedMsg && (
-                    <span className="text-xs font-semibold text-[#00738C]">{configSavedMsg}</span>
-                  )}
-                </div>
-              </form>
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const clampedFee = Math.min(10, Math.max(1, Number(platformFee) || 4));
+                    const clampedIns = Math.max(0, Number(insuranceFee) || 0);
+                    onSavePlatformConfig({
+                      platformFeePercent: clampedFee,
+                      fragileInsuranceFee: clampedIns,
+                    });
+                    setConfigSavedMsg(
+                      `Đã lưu cấu hình: Phí sàn ${clampedFee}% • Bảo hiểm 3 lớp ${formatVND(clampedIns)}`
+                    );
+                    window.setTimeout(() => setConfigSavedMsg(''), 3500);
+                  }}
+                  className="space-y-4 rounded-2xl border border-[#81B0B2]/35 bg-white p-5"
+                >
+                  <h2 className="font-display text-base font-extrabold text-[#132A2E]">
+                    Cấu hình phí sàn &amp; Bảo hiểm dễ vỡ
+                  </h2>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-[#496267]">
+                      Tỷ lệ hoa hồng sàn (%)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      value={platformFee}
+                      onChange={(e) => setPlatformFee(Number(e.target.value))}
+                      className="tabular-nums w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-[#496267]">
+                      Phí gói vận chuyển &amp; bảo hiểm vỡ hỏng 3 lớp (VNĐ)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={5000}
+                      value={insuranceFee}
+                      onChange={(e) => setInsuranceFee(Number(e.target.value))}
+                      className="tabular-nums w-full rounded-xl border border-[#81B0B2]/50 bg-[#FAFAF7] px-3.5 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#00738C] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#005A6E]"
+                    >
+                      <Save className="h-3.5 w-3.5" />
+                      Lưu cấu hình hệ thống
+                    </button>
+                    {configSavedMsg && (
+                      <span className="text-xs font-semibold text-[#00738C]">{configSavedMsg}</span>
+                    )}
+                  </div>
+                </form>
 
+                <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5">
+                  <h2 className="font-display text-base font-extrabold text-[#132A2E]">
+                    Nhật ký hoạt động (Audit Log — Thời gian thực)
+                  </h2>
+                  <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto text-xs text-[#496267]">
+                    {auditLogs.map((log) => (
+                      <li key={log.id} className="rounded-xl bg-[#FAFAF7] p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <strong className="text-[#132A2E]">
+                            {log.actorName} ({log.actorRole})
+                          </strong>
+                          <span className="tabular-nums text-[10px] text-[#81B0B2]">
+                            {log.timestamp}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[#496267]">{log.action}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              {/* Interactive RBAC Role Permission Matrix */}
               <div className="rounded-2xl border border-[#81B0B2]/35 bg-white p-5">
-                <h2 className="font-display text-base font-extrabold text-[#132A2E]">
-                  Nhật ký hoạt động (Audit Log — Thời gian thực)
-                </h2>
-                <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto text-xs text-[#496267]">
-                  {auditLogs.map((log) => (
-                    <li key={log.id} className="rounded-xl bg-[#FAFAF7] p-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <strong className="text-[#132A2E]">
-                          {log.actorName} ({log.actorRole})
-                        </strong>
-                        <span className="tabular-nums text-[10px] text-[#81B0B2]">
-                          {log.timestamp}
-                        </span>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-base font-extrabold text-[#132A2E]">
+                      Điều chỉnh Phân quyền chi tiết (RBAC)
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[#496267]">
+                      Bật/tắt quyền truy cập từng phân hệ cho các nhóm nhân sự quản trị. Thay đổi có
+                      hiệu lực ngay khi tài khoản tương ứng đăng nhập.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRbacDraft({ ...DEFAULT_STAFF_PERMISSIONS });
+                        onSaveStaffPermissions({ ...DEFAULT_STAFF_PERMISSIONS });
+                        setRbacSavedMsg('Đã khôi phục phân quyền mặc định.');
+                        window.setTimeout(() => setRbacSavedMsg(''), 3500);
+                      }}
+                      className="rounded-full border border-[#81B0B2] px-3.5 py-2 text-xs font-bold text-[#496267] hover:bg-[#FAFAF7]"
+                    >
+                      Khôi phục mặc định
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSaveStaffPermissions(rbacDraft);
+                        setRbacSavedMsg('Đã lưu ma trận phân quyền RBAC!');
+                        window.setTimeout(() => setRbacSavedMsg(''), 3500);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#00738C] px-4 py-2 text-xs font-bold text-white hover:bg-[#005A6E]"
+                    >
+                      <Save className="h-3.5 w-3.5" />
+                      Lưu phân quyền RBAC
+                    </button>
+                  </div>
+                </div>
+
+                {rbacSavedMsg && (
+                  <p className="mt-3 rounded-xl bg-[#D6EAD4] px-3.5 py-2 text-xs font-bold text-[#00738C]">
+                    {rbacSavedMsg}
+                  </p>
+                )}
+
+                <div className="mt-4 space-y-4">
+                  {/* Super Admin (Locked 9/9) */}
+                  <div className="rounded-xl border border-[#EFF2D8] bg-[#FAFAF7] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-extrabold text-[#132A2E]">
+                          Quản trị viên cấp cao (Super Admin)
+                        </p>
+                        <p className="text-[11px] text-[#496267]">
+                          admin@handy.vn • Toàn quyền vận hành hệ thống
+                        </p>
                       </div>
-                      <p className="mt-1 text-[#496267]">{log.action}</p>
-                    </li>
-                  ))}
-                </ul>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#D6EAD4] px-3 py-1 text-[10px] font-bold text-[#00738C]">
+                        <Lock className="h-3 w-3" />
+                        Toàn quyền 9/9 (Cố định)
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Editable Staff Roles */}
+                  {(
+                    [
+                      {
+                        role: 'kyc_moderator' as EditableStaffRole,
+                        title: 'Kiểm duyệt viên KYC & ESG',
+                        email: 'kyc@handy.vn',
+                        desc: 'Phụ trách duyệt hồ sơ nghệ nhân, tác phẩm & Nhãn Xanh ESG',
+                      },
+                      {
+                        role: 'cskh_arbitrator' as EditableStaffRole,
+                        title: 'CSKH & Hỗ trợ 24/7',
+                        email: 'cskh@handy.vn',
+                        desc: 'Phụ trách giám định bảo hiểm vỡ hỏng 100% & xử lý tranh chấp',
+                      },
+                    ] as const
+                  ).map((staff) => {
+                    const activeList = rbacDraft[staff.role];
+                    const togglePerm = (secId: AdminSectionId) => {
+                      setRbacDraft((prev) => {
+                        const curr = prev[staff.role];
+                        const exists = curr.includes(secId);
+                        const next = exists
+                          ? curr.filter((x) => x !== secId)
+                          : [...curr, secId];
+                        return {
+                          ...prev,
+                          [staff.role]: next.length > 0 ? next : ['dashboard'],
+                        };
+                      });
+                    };
+
+                    return (
+                      <div
+                        key={staff.role}
+                        className="rounded-xl border border-[#81B0B2]/35 bg-[#FAFAF7] p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-extrabold text-[#132A2E]">{staff.title}</p>
+                            <p className="text-[11px] text-[#496267]">
+                              {staff.email} • {staff.desc}
+                            </p>
+                          </div>
+                          <span className="rounded-full bg-[#EFF2D8] px-3 py-1 text-[11px] font-bold text-[#00738C]">
+                            Đang mở: {activeList.length}/{ALL_ADMIN_SECTIONS.length} phân hệ
+                          </span>
+                        </div>
+
+                        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                          {MENU_ITEMS.map((m) => {
+                            const checked = activeList.includes(m.id);
+                            return (
+                              <label
+                                key={`${staff.role}-${m.id}`}
+                                className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                                  checked
+                                    ? 'border-[#00738C] bg-white text-[#132A2E]'
+                                    : 'border-[#EFF2D8] bg-white/60 text-[#496267]'
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => togglePerm(m.id)}
+                                  className="h-4 w-4 rounded accent-[#00738C]"
+                                />
+                                <span className="truncate">{m.label}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
