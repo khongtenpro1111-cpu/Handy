@@ -119,12 +119,60 @@ export function registerBuyerAccount(input: {
   return { user: newUser };
 }
 
+export type EditableStaffRole = 'kyc_moderator' | 'cskh_arbitrator';
+
+const RBAC_OVERRIDES_KEY = 'handy-rbac-overrides';
+
+export const DEFAULT_STAFF_PERMISSIONS: Record<EditableStaffRole, AdminSectionId[]> = {
+  kyc_moderator: ['dashboard', 'kyc', 'products', 'esg'],
+  cskh_arbitrator: ['dashboard', 'claims', 'disputes'],
+};
+
+export function getStaffPermissions(): Record<EditableStaffRole, AdminSectionId[]> {
+  try {
+    const raw = localStorage.getItem(RBAC_OVERRIDES_KEY);
+    if (!raw) return { ...DEFAULT_STAFF_PERMISSIONS };
+    const parsed = JSON.parse(raw) as Partial<Record<EditableStaffRole, AdminSectionId[]>>;
+    return {
+      kyc_moderator: Array.isArray(parsed.kyc_moderator)
+        ? parsed.kyc_moderator
+        : DEFAULT_STAFF_PERMISSIONS.kyc_moderator,
+      cskh_arbitrator: Array.isArray(parsed.cskh_arbitrator)
+        ? parsed.cskh_arbitrator
+        : DEFAULT_STAFF_PERMISSIONS.cskh_arbitrator,
+    };
+  } catch {
+    return { ...DEFAULT_STAFF_PERMISSIONS };
+  }
+}
+
+export function saveStaffPermissions(
+  perms: Record<EditableStaffRole, AdminSectionId[]>
+): void {
+  try {
+    localStorage.setItem(RBAC_OVERRIDES_KEY, JSON.stringify(perms));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function applyStaffPermissions(user: AuthUser): AuthUser {
+  if (user.role === 'kyc_moderator' || user.role === 'cskh_arbitrator') {
+    const perms = getStaffPermissions();
+    return {
+      ...user,
+      allowedAdminSections: perms[user.role],
+    };
+  }
+  return user;
+}
+
 export const authenticateAccount = (email: string, password: string): AuthUser | null => {
   const normalized = email.trim().toLowerCase();
   const allAccounts = [...HANDY_ACCOUNTS, ...getRegisteredAccounts()];
-  return (
+  const found =
     allAccounts.find(
       (acc) => acc.email.toLowerCase() === normalized && acc.password === password
-    ) ?? null
-  );
+    ) ?? null;
+  return found ? applyStaffPermissions(found) : null;
 };
