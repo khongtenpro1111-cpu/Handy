@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import writeXlsxFile, { type Row } from 'write-excel-file/browser';
 import {
   AlertOctagon,
   BadgeCheck,
@@ -183,12 +184,7 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
       { id: 'settings', label: '9. Cấu hình & Phân quyền', icon: Settings },
     ];
 
-  const handleExportCsv = () => {
-    const csvCell = (val: string | number | undefined | null) => {
-      const str = String(val ?? '');
-      return `"${str.replace(/"/g, '""')}"`;
-    };
-
+  const handleExportExcel = async () => {
     const statusVi: Record<Order['status'], string> = {
       pending: 'Chờ xác nhận',
       crafting: 'Đang chế tác',
@@ -204,6 +200,10 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
       rejected: 'Đã từ chối - Hoàn số dư',
     };
 
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const exportedAt = `${pad(now.getHours())}:${pad(now.getMinutes())} • ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+
     const totalOrdersAmount = orders.reduce((s, o) => s + o.totalAmount, 0);
     const totalDepositAmount = orders.reduce((s, o) => s + o.depositPaid, 0);
     const totalEscrowHeld = orders.reduce((s, o) => s + o.escrowHeldAmount, 0);
@@ -211,7 +211,41 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
       .filter((o) => o.status === 'completed')
       .reduce((s, o) => s + Math.round(o.totalAmount * (platformFeePercent / 100)), 0);
 
-    const rows: string[] = [
+    const headerStyle = {
+      fontWeight: 'bold' as const,
+      textColor: '#FFFFFF',
+      backgroundColor: '#00738C',
+      align: 'center' as const,
+      alignVertical: 'center' as const,
+      borderColor: '#005A6E',
+      borderStyle: 'thin' as const,
+      wrap: true,
+      height: 30,
+    };
+
+    const ordersSheetData: Row[] = [
+      [
+        {
+          value: 'BÁO CÁO ĐỐI SOÁT ĐƠN HÀNG & QUỸ ESCROW — HANDY',
+          fontWeight: 'bold',
+          fontSize: 14,
+          textColor: '#00738C',
+          columnSpan: 14,
+          height: 28,
+          alignVertical: 'center',
+        },
+      ],
+      [
+        {
+          value: `Xuất lúc: ${exportedAt}   |   Phí sàn áp dụng: ${platformFeePercent}%   |   Tổng số đơn: ${orders.length}`,
+          textColor: '#496267',
+          fontSize: 10,
+          columnSpan: 14,
+          height: 20,
+          alignVertical: 'center',
+        },
+      ],
+      [],
       [
         'Mã đơn',
         'Thời gian đặt',
@@ -219,102 +253,269 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
         'Xưởng / Nghệ nhân',
         'Tác phẩm',
         'Loại đơn',
-        'Tổng giá trị (VNĐ)',
-        'Đã thanh toán / Cọc (VNĐ)',
-        'Đang giữ Escrow (VNĐ)',
-        `Phí sàn ${platformFeePercent}% (VNĐ)`,
+        'Tổng giá trị',
+        'Đã thanh toán / Cọc',
+        'Đang giữ Escrow',
+        `Phí sàn (${platformFeePercent}%)`,
         'Bảo hiểm 3 lớp',
-        'Vận chuyển',
+        'Vận chuyển & Mã vận đơn',
         'Hạn giao',
         'Trạng thái',
-      ]
-        .map(csvCell)
-        .join(','),
-      ...orders.map((o) =>
-        [
-          o.id,
-          o.createdAt,
-          o.buyerName,
-          o.artisanName,
-          o.productName,
-          o.orderType === 'custom' ? 'Đặt làm Custom' : 'Hàng có sẵn',
-          o.totalAmount,
-          o.depositPaid,
-          o.escrowHeldAmount,
-          o.status === 'completed' ? Math.round(o.totalAmount * (platformFeePercent / 100)) : 0,
-          o.fragileInsurance ? 'Có (100%)' : 'Tiêu chuẩn',
-          o.trackingCode ? `${o.carrier} (${o.trackingCode})` : o.carrier,
-          o.deadlineDate,
-          statusVi[o.status] ?? o.status,
-        ]
-          .map(csvCell)
-          .join(',')
-      ),
-      [
-        'TỔNG CỘNG',
-        `${orders.length} đơn`,
-        '',
-        '',
-        '',
-        '',
-        totalOrdersAmount,
-        totalDepositAmount,
-        totalEscrowHeld,
-        totalPlatformFee,
-        '',
-        '',
-        '',
-        '',
-      ]
-        .map(csvCell)
-        .join(','),
+      ].map((label) => ({ value: label, ...headerStyle })),
+      ...orders.map((o, idx): Row => {
+        const bg = idx % 2 === 1 ? '#FAFAF7' : '#FFFFFF';
+        const baseCell = {
+          backgroundColor: bg,
+          textColor: '#132A2E',
+          borderColor: '#CBD5E1',
+          borderStyle: 'thin' as const,
+          alignVertical: 'center' as const,
+          wrap: true,
+        };
+        const moneyCell = {
+          ...baseCell,
+          type: Number,
+          format: '#,##0 "₫"',
+          align: 'right' as const,
+        };
+        const feeVal =
+          o.status === 'completed' ? Math.round(o.totalAmount * (platformFeePercent / 100)) : 0;
+        return [
+          { ...baseCell, value: o.id, fontWeight: 'bold', textColor: '#00738C' },
+          { ...baseCell, value: o.createdAt, align: 'center' },
+          { ...baseCell, value: o.buyerName },
+          { ...baseCell, value: o.artisanName },
+          { ...baseCell, value: o.productName },
+          {
+            ...baseCell,
+            value: o.orderType === 'custom' ? 'Đặt làm Custom' : 'Hàng có sẵn',
+            align: 'center',
+          },
+          { ...moneyCell, value: o.totalAmount, fontWeight: 'bold' },
+          { ...moneyCell, value: o.depositPaid },
+          { ...moneyCell, value: o.escrowHeldAmount },
+          { ...moneyCell, value: feeVal },
+          {
+            ...baseCell,
+            value: o.fragileInsurance ? 'Có (100%)' : 'Tiêu chuẩn',
+            align: 'center',
+          },
+          {
+            ...baseCell,
+            value: o.trackingCode ? `${o.carrier} (${o.trackingCode})` : o.carrier,
+          },
+          { ...baseCell, value: o.deadlineDate, align: 'center' },
+          {
+            ...baseCell,
+            value: statusVi[o.status] ?? o.status,
+            fontWeight: o.status === 'completed' ? 'bold' : undefined,
+            textColor:
+              o.status === 'completed'
+                ? '#00738C'
+                : o.status === 'disputed'
+                  ? '#991B1B'
+                  : '#132A2E',
+          },
+        ];
+      }),
+      ((): Row => {
+        const sumCell = {
+          backgroundColor: '#EFF2D8',
+          textColor: '#132A2E',
+          fontWeight: 'bold' as const,
+          borderColor: '#81B0B2',
+          borderStyle: 'thin' as const,
+          alignVertical: 'center' as const,
+          height: 26,
+        };
+        const sumMoney = {
+          ...sumCell,
+          type: Number,
+          format: '#,##0 "₫"',
+          align: 'right' as const,
+          textColor: '#00738C',
+        };
+        return [
+          { ...sumCell, value: 'TỔNG CỘNG' },
+          { ...sumCell, value: `${orders.length} đơn`, align: 'center' as const },
+          { ...sumCell, value: '' },
+          { ...sumCell, value: '' },
+          { ...sumCell, value: '' },
+          { ...sumCell, value: '' },
+          { ...sumMoney, value: totalOrdersAmount },
+          { ...sumMoney, value: totalDepositAmount },
+          { ...sumMoney, value: totalEscrowHeld },
+          { ...sumMoney, value: totalPlatformFee },
+          { ...sumCell, value: '' },
+          { ...sumCell, value: '' },
+          { ...sumCell, value: '' },
+          { ...sumCell, value: '' },
+        ];
+      })(),
     ];
 
-    if (withdrawals.length > 0) {
-      rows.push('');
-      rows.push(
-        [
-          'MÃ LỆNH RÚT TIỀN',
-          'Thời gian gửi',
-          'Xưởng',
-          'Nghệ nhân',
-          'Số tiền rút (VNĐ)',
-          'Tài khoản nhận',
-          'Trạng thái',
-          'Thời gian xử lý',
-        ]
-          .map(csvCell)
-          .join(',')
-      );
-      withdrawals.forEach((w) => {
-        rows.push(
-          [
-            w.id,
-            w.createdAt,
-            w.studioName,
-            w.artisanName,
-            w.amount,
-            w.channel,
-            withdrawStatusVi[w.status] ?? w.status,
-            w.processedAt ?? '',
+    const totalWithdrawAmount = withdrawals.reduce((s, w) => s + w.amount, 0);
+    const withdrawalsSheetData: Row[] = [
+      [
+        {
+          value: 'DANH SÁCH YÊU CẦU RÚT TIỀN ESCROW TỪ NGHỆ NHÂN — HANDY',
+          fontWeight: 'bold',
+          fontSize: 14,
+          textColor: '#00738C',
+          columnSpan: 8,
+          height: 28,
+          alignVertical: 'center',
+        },
+      ],
+      [
+        {
+          value: `Xuất lúc: ${exportedAt}   |   Tổng số lệnh rút: ${withdrawals.length}`,
+          textColor: '#496267',
+          fontSize: 10,
+          columnSpan: 8,
+          height: 20,
+          alignVertical: 'center',
+        },
+      ],
+      [],
+      [
+        'Mã lệnh rút',
+        'Thời gian gửi',
+        'Xưởng thủ công',
+        'Nghệ nhân',
+        'Số tiền rút',
+        'Tài khoản nhận',
+        'Trạng thái',
+        'Thời gian xử lý',
+      ].map((label) => ({ value: label, ...headerStyle })),
+      ...(withdrawals.length === 0
+        ? [
+            [
+              {
+                value: 'Chưa có yêu cầu rút tiền nào từ nghệ nhân.',
+                textColor: '#496267',
+                columnSpan: 8,
+                align: 'center' as const,
+                height: 24,
+                alignVertical: 'center' as const,
+              },
+            ],
           ]
-            .map(csvCell)
-            .join(',')
-        );
-      });
-    }
+        : [
+            ...withdrawals.map((w, idx): Row => {
+              const bg = idx % 2 === 1 ? '#FAFAF7' : '#FFFFFF';
+              const baseCell = {
+                backgroundColor: bg,
+                textColor: '#132A2E',
+                borderColor: '#CBD5E1',
+                borderStyle: 'thin' as const,
+                alignVertical: 'center' as const,
+                wrap: true,
+              };
+              return [
+                { ...baseCell, value: w.id, fontWeight: 'bold', textColor: '#00738C' },
+                { ...baseCell, value: w.createdAt, align: 'center' as const },
+                { ...baseCell, value: w.studioName },
+                { ...baseCell, value: w.artisanName },
+                {
+                  ...baseCell,
+                  value: w.amount,
+                  type: Number,
+                  format: '#,##0 "₫"',
+                  align: 'right' as const,
+                  fontWeight: 'bold',
+                  textColor: '#00738C',
+                },
+                { ...baseCell, value: w.channel },
+                {
+                  ...baseCell,
+                  value: withdrawStatusVi[w.status] ?? w.status,
+                  fontWeight: 'bold',
+                  textColor:
+                    w.status === 'approved'
+                      ? '#00738C'
+                      : w.status === 'rejected'
+                        ? '#991B1B'
+                        : '#9A3412',
+                },
+                { ...baseCell, value: w.processedAt ?? 'Chưa xử lý', align: 'center' as const },
+              ];
+            }),
+            ((): Row => {
+              const sumCell = {
+                backgroundColor: '#EFF2D8',
+                textColor: '#132A2E',
+                fontWeight: 'bold' as const,
+                borderColor: '#81B0B2',
+                borderStyle: 'thin' as const,
+                alignVertical: 'center' as const,
+                height: 26,
+              };
+              return [
+                { ...sumCell, value: 'TỔNG CỘNG' },
+                { ...sumCell, value: `${withdrawals.length} lệnh`, align: 'center' as const },
+                { ...sumCell, value: '' },
+                { ...sumCell, value: '' },
+                {
+                  ...sumCell,
+                  value: totalWithdrawAmount,
+                  type: Number,
+                  format: '#,##0 "₫"',
+                  align: 'right' as const,
+                  textColor: '#00738C',
+                },
+                { ...sumCell, value: '' },
+                { ...sumCell, value: '' },
+                { ...sumCell, value: '' },
+              ];
+            })(),
+          ]),
+    ];
 
-    // Add UTF-8 BOM (\uFEFF) and CRLF line endings so Excel renders Vietnamese 100% accurately
-    const csvContent = '\uFEFF' + rows.join('\r\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'handy-admin-report.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    await writeXlsxFile(
+      [
+        {
+          sheet: 'Đơn hàng & Escrow',
+          data: ordersSheetData,
+          orientation: 'landscape',
+          columns: [
+            { width: 18 },
+            { width: 22 },
+            { width: 22 },
+            { width: 24 },
+            { width: 42 },
+            { width: 18 },
+            { width: 18 },
+            { width: 20 },
+            { width: 18 },
+            { width: 16 },
+            { width: 16 },
+            { width: 26 },
+            { width: 15 },
+            { width: 28 },
+          ],
+        },
+        {
+          sheet: 'Lệnh rút tiền Escrow',
+          data: withdrawalsSheetData,
+          orientation: 'landscape',
+          columns: [
+            { width: 18 },
+            { width: 22 },
+            { width: 24 },
+            { width: 22 },
+            { width: 20 },
+            { width: 26 },
+            { width: 26 },
+            { width: 22 },
+          ],
+        },
+      ],
+      { fontFamily: 'Calibri', fontSize: 11 }
+    ).toFile('handy-admin-report.xlsx');
+
     setExportMsg(
-      `Đã xuất báo cáo chuẩn UTF-8 tiếng Việt (${orders.length} đơn hàng${withdrawals.length > 0 ? ` & ${withdrawals.length} lệnh rút tiền` : ''}) — handy-admin-report.csv.`
+      `Đã xuất file Excel chuẩn định dạng (${orders.length} đơn hàng & ${withdrawals.length} lệnh rút tiền) — handy-admin-report.xlsx.`
     );
   };
 
@@ -471,13 +672,13 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
             {canExport && (
               <button
                 type="button"
-                onClick={handleExportCsv}
-                title="Xuất báo cáo CSV"
-                aria-label="Xuất báo cáo CSV"
+                onClick={() => void handleExportExcel()}
+                title="Xuất báo cáo Excel (.xlsx)"
+                aria-label="Xuất báo cáo Excel (.xlsx)"
                 className="inline-flex h-8 w-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#00738C] text-xs font-bold text-[#00738C] hover:bg-[#EFF2D8] sm:h-auto sm:w-auto sm:px-3.5 sm:py-2"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden sm:inline">Xuất CSV</span>
+                <span className="hidden sm:inline">Xuất Excel</span>
               </button>
             )}
           </div>
